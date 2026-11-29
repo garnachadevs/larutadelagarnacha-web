@@ -1,0 +1,345 @@
+{
+  "Header": {
+    "inicio": "Inicio",
+    "tienda": "Tienda",
+    "tours": "Tours",
+    "notas": "Notas",
+    "cuenta": "Mi cuenta"
+  },
+  "Hero": {
+    "tituloGlobal": "El Universo Garnachero",
+    "card1": {
+      "tag": "Experiencias",
+      "title": "Rutas Gastronómicas",
+      "subtitle": "Descubre la ciudad a mordidas",
+      "description": "Tepito: Barrio bravo, sabor más bravo. Una mirada auténtica al barrio, su historia y su comunidad. Comida con tradición, recetas de generación en generación y sabores exclusivos de la zona.",
+      "button": "Agendar recorrido"
+    },
+    "card2": {
+      "tag": "Merch Oficial",
+      "title": "Tienda en línea",
+      "subtitle": "Viste con el orgullo del barrio",
+      "description": "Lleva el sabor de la calle a todos lados. Descubre nuestra colección de playeras oversize 'Sello Perdóname', 'Santo Patrono' y accesorios exclusivos para verdaderos conocedores del asfalto.",
+      "button": "Ir a la tienda"
+    },
+    "card3": {
+      "tag": "Comunidad",
+      "title": "Videos y Reseñas",
+      "subtitle": "Nuevos episodios cada semana",
+      "description": "Acompáñanos a descubrir las joyas ocultas de la gastronomía. Exploramos nuevos rincones, desde el legendario puesto de suadero hasta las marisquerías más picantes de la ciudad.",
+      "button": "Ver episodios"
+    }
+  },
+  "Gallery": {
+    "title": "La calle en imágenes",
+    "subtitle": "Un festín visual de garnachas, rostros y esquinas de barrio.",
+    "button": "Ver más fotos"
+  },
+  "Albures": {
+    "title": "Diccionario Garnachero",
+    "subtitle": "Aprende a hablar como un verdadero máster de la calle.",
+    "button": "Manda tu frase",
+    "meanings": {
+      "garnacha": "Comida callejera mexicana, usualmente frita en comal, a base de masa de maíz y mucha salsa.",
+      "bajon": "Hambre intensa y urgente que da después de la fiesta. Requiere tacos al pastor obligatoriamente.",
+      "joya": "Un puesto de comida excepcional que pocos conocen. Un tesoro escondido del barrio.",
+      "conCopia": "Pedir un taco con doble tortilla para que amarre y no se rompa con la grasa."
+    }
+  },
+  "Notes": {
+    "tag": "Últimos Episodios",
+    "title": "Videos y Reseñas",
+    "subtitle": "Acompáñanos a descubrir las joyas ocultas de la gastronomía.",
+    "button": "Ver todos los videos"
+  },
+  "HelpChat": {
+    "title": "Ayuda Garnachera",
+    "greeting": "¡Qué onda! ¿En qué te puedo ayudar?",
+    "leadPrompt": "Antes de empezar, compárteme tu nombre, correo y teléfono a 10 dígitos:",
+    "namePlaceholder": "Nombre completo",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "phonePlaceholder": "Teléfono a 10 dígitos (ej. 5512345678)",
+    "startChat": "Continuar al soporte"
+  },
+  "Footer": {
+    "description": "Más de 12 años documentando la gastronomía callejera de México. Somos +7.1M de garnacheros tragando con respeto y pasión.",
+    "ecosystem": "Ecosistema",
+    "tours": "Tours Guiados",
+    "store": "Tienda Oficial",
+    "notes": "Notas y Novedades",
+    "support": "Soporte",
+    "faq": "Preguntas Frecuentes",
+    "terms": "Términos y Condiciones",
+    "privacy": "Aviso de Privacidad",
+    "contact": "Contacto:"
+  },
+  "ToursPage": {
+    "heroTitle1": "La ciudad se conoce ",
+    "heroTitleHighlight": "comiendo.",
+    "heroSubtitle": "Después de 13 años documentando comida callejera, Lalo Villar abre sus recorridos al público. No es un tour turístico tradicional, es una inmersión total en el corazón y el estómago de la ciudad.",
+    "logistics": {
+      "startTitle": "Punto de Partida",
+      "startDesc": "Iniciamos en Torikami Café con una bebida de bienvenida para despertar el hambre.",
+      "criticalBadge": "CRÍTICO",
+      "kitTitle": "Survival Kit",
+      "kitDesc": "Kit anti-maldición: Agua, Riopan, gel Purell, pastillas Usher y merch oficial.",
+      "transportTitle": "Transporte Local",
+      "transportDesc": "Nos movemos en auténticos microbuses y combis brandeadas para vivir la experiencia.",
+      "routeTitle": "El Recorrido",
+      "routeDesc": "Grupos de 7 personas. Promedio de 8 paradas de degustación y 4,000 pasos."
+    },
+    "dailiesTitle": "Los Dailies",
+    "dailiesSubtitle": "6 rutas fijas por los barrios más emblemáticos de la ciudad. Elige tu aventura.",
+    "allInclusive": "Costo Todo Incluido",
+    "bookBtn": "Reservar",
+    "tours": {
+      "centro": {
+        "title": "Centro Histórico: Donde late el corazón garnachero",
+        "location": "Centro Histórico",
+        "description": "Un recorrido histórico de 7 paradas entre edificios coloniales. Visitamos joyas icónicas como Los Cocuyos y Churrería El Moro probando la sazón que alimenta a oficinistas y turistas."
+      },
+      "tepito": {
+        "title": "Tepito: Barrio bravo, sabor más bravo",
+        "location": "Tepito",
+        "description": "Una mirada auténtica al barrio, su historia y su comunidad. Comida con tradición, recetas de generación en generación y sabores exclusivos de la zona."
+      },
+      "coyoacan": {
+        "title": "Coyoacán: Tradición, cultura… y antojitos",
+        "location": "Coyoacán",
+        "description": "Una ruta bohemia entre calles empedradas y plazas. Incluye paradas tradicionales como el Café El Jarocho, mercados de comida y postres clásicos."
+      },
+      "merced": {
+        "title": "La Merced + Jamaica: El paraíso del sabor",
+        "location": "Mercados",
+        "description": "Nivel experto. Una inmersión intensa en los mercados que alimentan a la ciudad, probando desde guisos caseros hasta aguas frescas, quesadillas y huaraches."
+      },
+      "narvarte": {
+        "title": "Narvarte: La meca taquera",
+        "location": "Narvarte",
+        "description": "Dedicada puramente al taco (pastor, suadero, campechano). Visitamos pesos pesados como El Vilsito, Tacos Tony y El Maquech Púrpura."
+      },
+      "ultimate": {
+        "title": "Ultimate Taco Tour: Solo para valientes",
+        "location": "Toda la CDMX",
+        "description": "Un recorrido de día completo explorando lo esencial de la garnacha citadina: birria, suadero, tripa, mariscos, campechanos y pulque. Prepara tu estómago."
+      }
+    },
+    "customTitle": "Arma tu viaje",
+    "customDesc": "¿Vienes en un grupo grande, quieres un tour privado para tu empresa, o buscas una experiencia a la medida? Tenemos opciones especiales, corporativas y privadas.",
+    "customBtn": "Cotizar Tour Privado",
+    "sponsorBadge": "Patrocinador Oficial",
+    "toastTitle": "El Brindis Garnachero",
+    "toastDesc1": "Cada recorrido termina como terminan las mejores historias mexicanas: con un taco en una mano y una ",
+    "toastDesc2": " en la otra.",
+    "modal": {
+      "subtitle": "Reserva tu lugar",
+      "nameLabel": "Nombre completo",
+      "namePlaceholder": "Ej. Juan Pérez",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tucorreo@ejemplo.com",
+      "phoneLabel": "Teléfono (WhatsApp)",
+      "phonePlaceholder": "55 1234 5678",
+      "dateLabel": "Fecha",
+      "spotsLabel": "Lugares",
+      "spot1": "1 Persona",
+      "spot2": "2 Personas",
+      "spot3": "3 Personas",
+      "spot4": "4 Personas",
+      "spot5": "5 Personas",
+      "spot6": "6 Personas",
+      "spot7": "7 Personas (Tour Privado)",
+      "submitting": "Procesando reserva...",
+      "confirm": "Confirmar Reserva — $1,550 MXN"
+    }
+  },
+  "CheckoutSuccess": {
+    "title": "¡Ya eres parte del barrio!",
+    "subtitle": "Enviamos tu recibo y acceso a",
+    "confirmedBadge": "BOLETO CONFIRMADO",
+    "bookedBy": "A NOMBRE DE:",
+    "dateLabel": "FECHA",
+    "timeLabel": "HORA",
+    "spotsLabel": "LUGARES",
+    "meetingPointLabel": "PUNTO DE ENCUENTRO",
+    "accessCode": "CÓDIGO DE ACCESO",
+    "folio": "Folio:",
+    "qrInstruction": "Presenta este código al staff el día del evento.",
+    "moreToursBtn": "Ver más tours",
+    "downloadPdfBtn": "Descargar PDF"
+  },
+  "NotasPage": {
+    "titlePrefix": "Las Notas ",
+    "titleHighlight": "Garnacheras",
+    "subtitle": "Noticias del barrio, eventos que no te puedes perder y los secretos de las mejores taquerías para que prepares tus propias joyas en casa.",
+    "searchPlaceholder": "Buscar un artículo...",
+    "filters": {
+      "all": "Todas",
+      "news": "Noticias",
+      "recipes": "Recetas",
+      "events": "Eventos"
+    },
+    "readMore": "Leer artículo",
+    "continueReading": "Continuar leyendo",
+    "emptyTitle": "Aún no hay notas aquí",
+    "emptySubtitle": "Estamos preparando contenido calientito para esta sección.",
+    "articles": {
+      "n1": {
+        "category": "Noticias",
+        "title": "El legendario puesto de suadero se muda de esquina",
+        "excerpt": "Después de 30 años en la misma banqueta, Don Beto anuncia su nueva ubicación a solo dos cuadras. Te contamos los detalles de esta mudanza histórica.",
+        "date": "14 Nov 2026",
+        "readTime": "3 min"
+      },
+      "n2": {
+        "category": "Recetas",
+        "title": "Prepara la auténtica Salsa Macha de Cacahuate",
+        "excerpt": "El secreto mejor guardado de las taquerías de la ciudad, ahora en tu cocina con solo 5 ingredientes que seguro ya tienes en la alacena.",
+        "date": "12 Nov 2026",
+        "readTime": "5 min"
+      },
+      "n3": {
+        "category": "Eventos",
+        "title": "Feria de la Enchilada 2026: Todo lo que debes saber",
+        "excerpt": "Más de 50 expositores se reúnen este fin de semana en Iztapalapa. Conoce los horarios, precios y los puestos imperdibles.",
+        "date": "10 Nov 2026",
+        "readTime": "4 min"
+      },
+      "n4": {
+        "category": "Noticias",
+        "title": "5 Taquerías que abren 24 horas en la CDMX",
+        "excerpt": "Para esos antojos de madrugada después de la fiesta, armamos la ruta definitiva de supervivencia nocturna.",
+        "date": "08 Nov 2026",
+        "readTime": "6 min"
+      },
+      "n5": {
+        "category": "Recetas",
+        "title": "¿Cómo curar tu molcajete nuevo antes de usarlo?",
+        "excerpt": "Si acabas de comprar uno en el mercado, no lo uses de inmediato. Sigue esta guía paso a paso para dejarlo listo para la salsa.",
+        "date": "05 Nov 2026",
+        "readTime": "4 min"
+      }
+    }
+  },
+  "ToursMotionShowcase": {
+    "heading": "Explora las rutas paso a paso",
+    "subtitle": "Desplázate con scroll o usa las flechas inferiores para recorrer las 6 rutas y ver sus paradas.",
+    "hoursSuffix": "hrs aprox.",
+    "stopsTitle": "Paradas destacadas",
+    "priceLabel": "Precio por persona",
+    "ctaButton": "Reservar este tour",
+    "prevAria": "Ruta anterior",
+    "nextAria": "Siguiente ruta",
+    "viewAria": "Ver {title}",
+    "tours": {
+      "centro-historico": {
+        "title": "Centro Histórico",
+        "description": "Callejones con historia, taquerías centenarias, cantinas tradicionales y el pulso garnachero del corazón de la ciudad.",
+        "stops": {
+          "stop1Name": "Tacos de Canasta El Paisa",
+          "stop1Specialty": "Adobo, papa y chicharrón prensado",
+          "stop2Name": "Cantina Tío Pepe",
+          "stop2Specialty": "Botana clásica y ambiente de época",
+          "stop3Name": "Churrería El Moro",
+          "stop3Specialty": "Churros recién hechos y chocolate espeso"
+        }
+      },
+      "merced-jamaica": {
+        "title": "La Merced + Jamaica",
+        "description": "Inmersión total entre pasillos de flores, frutas exóticas, quesadillas fritas al momento y caldos levanta-muertos.",
+        "stops": {
+          "stop1Name": "Pasillo de Quesadillas",
+          "stop1Specialty": "Masa azul, flor de calabaza y sesos",
+          "stop2Name": "Mercado de Jamaica",
+          "stop2Specialty": "Esquites tradicionales y aguas frescas",
+          "stop3Name": "Tacos de Mixiote",
+          "stop3Specialty": "Carnero al vapor con salsa borracha"
+        }
+      },
+      "tepito": {
+        "title": "Tepito",
+        "description": "El recorrido más auténtico y sin filtros: migas legendarias, tacos de tripa doradita y hospitalidad de barrio.",
+        "stops": {
+          "stop1Name": "Las Migas de La Güera",
+          "stop1Specialty": "Caldo de hueso con pan y chile de árbol",
+          "stop2Name": "Tacos de Tripa El Güero",
+          "stop2Specialty": "Tripa bien dorada con salsa verde cruda",
+          "stop3Name": "Licuachelas del Barrio",
+          "stop3Specialty": "Parada refrescante con escarchado de tamarindo"
+        }
+      },
+      "coyoacan": {
+        "title": "Coyoacán",
+        "description": "Plazas arboladas, tostadas emblemáticas del mercado, café de olla y antojitos históricos en el sur de la capital.",
+        "stops": {
+          "stop1Name": "Tostadas Coyoacán",
+          "stop1Specialty": "Pata, tinga de pollo y camarón",
+          "stop2Name": "Café El Jarocho",
+          "stop2Specialty": "Café de olla y pan dulce artesanal",
+          "stop3Name": "Nieves del Jardín",
+          "stop3Specialty": "Nieve de mamey y beso de ángel"
+        }
+      },
+      "narvarte": {
+        "title": "Narvarte",
+        "description": "La colonia con mayor densidad de taquerías de culto por cuadra: pastor negro, suadero confitado y costra de queso.",
+        "stops": {
+          "stop1Name": "El Vilsito",
+          "stop1Specialty": "Tacos al pastor y gringas de taller mecánico",
+          "stop2Name": "Tacos Tony",
+          "stop2Specialty": "Suadero confitado y longaniza",
+          "stop3Name": "Taquería Los Cuñados",
+          "stop3Specialty": "Campechano con salsa de habanero"
+        }
+      },
+      "ultimate-taco": {
+        "title": "Ultimate Taco Tour",
+        "description": "La selección definitiva de trompos, carbón y plancha en una sola noche pensada para verdaderos devotos del taco.",
+        "stops": {
+          "stop1Name": "Trompo Nocturno",
+          "stop1Specialty": "Pastor con piña asada al carbón",
+          "stop2Name": "Parrilla Callejera",
+          "stop2Specialty": "Costilla y volcanes con queso fundido",
+          "stop3Name": "Cierre Dulce",
+          "stop3Specialty": "Postre callejero tradicional"
+        }
+      }
+    }
+  },
+  "ToursSection": {
+    "title": "Los tours más reservados",
+    "subtitle": "Vive la CDMX a mordidas con nuestros recorridos guiados por expertos del barrio.",
+    "priceLabel": "Por persona",
+    "bookButton": "Reservar tour",
+    "mostPopular": "Más pedido"
+  },
+  "AccountPage": {
+    "sidebarTitle": "Mi Perfil",
+    "myAccount": "Mi Cuenta",
+    "myOrders": "Mis Pedidos",
+    "logout": "Cerrar Sesión",
+    "greeting": "¡Qué onda, {name}!",
+    "subtitle": "Administra tu identidad garnachera.",
+    "editAvatar": "Editar",
+    "memberSince": "Miembro desde {year}",
+    "yourData": "Tus Datos",
+    "edit": "Editar",
+    "emailLabel": "Correo",
+    "phoneLabel": "Teléfono",
+    "phoneFallback": "No registrado",
+    "userIdLabel": "ID de usuario",
+    "recentOrders": "Últimos Pedidos",
+    "viewHistory": "Ver historial",
+    "orderTypeTour": "Tour",
+    "orderTypeMerch": "Tienda Merch",
+    "statusCompleted": "completado",
+    "statusPending": "pendiente"
+  },
+  "ContentSection": {
+    "title": "Últimos videos de La Ruta",
+    "subtitle": "Acompáñanos a descubrir los sabores, mercados y esquinas más icónicas del país. Suscríbete para no perderte las nuevas rutas.",
+    "subscribe": "Suscribirse",
+    "newBadge": "Nuevo",
+    "watchBadge": "Ver",
+    "trendingBadge": "Tendencia"
+  }
+}

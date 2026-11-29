@@ -1,0 +1,345 @@
+{
+  "Header": {
+    "inicio": "Home",
+    "tienda": "Store",
+    "tours": "Tours",
+    "notas": "Notes",
+    "cuenta": "My Account"
+  },
+  "Hero": {
+    "tituloGlobal": "The Garnacha Universe",
+    "card1": {
+      "tag": "Experiences",
+      "title": "Food Tours",
+      "subtitle": "Discover the city one bite at a time",
+      "description": "Tepito: Bold neighborhood, bolder flavor. An authentic look into the neighborhood, its history, and its community. Traditional food, recipes passed down through generations, and exclusive local flavors.",
+      "button": "Book a tour"
+    },
+    "card2": {
+      "tag": "Official Merch",
+      "title": "Online Store",
+      "subtitle": "Wear the neighborhood pride",
+      "description": "Take street flavor everywhere you go. Explore our collection of oversized tees 'Sello Perdóname', 'Santo Patrono', and exclusive accessories for true street-food connoisseurs.",
+      "button": "Go to store"
+    },
+    "card3": {
+      "tag": "Community",
+      "title": "Videos & Reviews",
+      "subtitle": "New episodes every week",
+      "description": "Join us as we uncover hidden gastronomic gems. We explore new corners, from the legendary suadero stand to the spiciest seafood spots in the city.",
+      "button": "Watch episodes"
+    }
+  },
+  "Gallery": {
+    "title": "The streets in pictures",
+    "subtitle": "A visual feast of garnachas, faces, and neighborhood corners.",
+    "button": "See more photos"
+  },
+  "Albures": {
+    "title": "Garnachero Dictionary",
+    "subtitle": "Learn to talk like a true master of the streets.",
+    "button": "Submit your phrase",
+    "meanings": {
+      "garnacha": "Mexican street food, usually griddled or fried, made with corn masa and plenty of salsa.",
+      "bajon": "Intense, urgent hunger that hits after a night out. Requires al pastor tacos without exception.",
+      "joya": "An outstanding street food spot few people know about. A hidden neighborhood gem.",
+      "conCopia": "Ordering a taco with a double tortilla so it holds together and doesn't break from the grease."
+    }
+  },
+  "Notes": {
+    "tag": "Latest Episodes",
+    "title": "Videos & Reviews",
+    "subtitle": "Join us as we uncover hidden gastronomic gems.",
+    "button": "Watch all videos"
+  },
+  "HelpChat": {
+    "title": "Garnacha Support",
+    "greeting": "What's up! How can I help you?",
+    "leadPrompt": "Before starting, please share your name, email, and 10-digit phone:",
+    "namePlaceholder": "Full name",
+    "emailPlaceholder": "you@example.com",
+    "phonePlaceholder": "10-digit phone (e.g. 5512345678)",
+    "startChat": "Continue to support"
+  },
+  "Footer": {
+    "description": "Over 12 years documenting Mexican street food. We are +7.1M garnacheros eating with respect and passion.",
+    "ecosystem": "Ecosystem",
+    "tours": "Guided Tours",
+    "store": "Official Store",
+    "notes": "Notes & News",
+    "support": "Support",
+    "faq": "FAQ",
+    "terms": "Terms & Conditions",
+    "privacy": "Privacy Policy",
+    "contact": "Contact:"
+  },
+  "ToursPage": {
+    "heroTitle1": "You get to know the city by ",
+    "heroTitleHighlight": "eating.",
+    "heroSubtitle": "After 13 years documenting street food, Lalo Villar opens his routes to the public. This isn't a traditional tourist tour—it's a full immersion into the heart and stomach of the city.",
+    "logistics": {
+      "startTitle": "Starting Point",
+      "startDesc": "We kick off at Torikami Café with a welcome drink to wake up your appetite.",
+      "criticalBadge": "CRITICAL",
+      "kitTitle": "Survival Kit",
+      "kitDesc": "Anti-curse kit: Water, Riopan, Purell hand sanitizer, Usher mints, and official merch.",
+      "transportTitle": "Local Transport",
+      "transportDesc": "We get around in authentic branded microbuses and combis for the full local experience.",
+      "routeTitle": "The Route",
+      "routeDesc": "Groups of 7 people. Average of 8 tasting stops and 4,000 steps."
+    },
+    "dailiesTitle": "The Dailies",
+    "dailiesSubtitle": "6 fixed routes through the city's most iconic neighborhoods. Choose your adventure.",
+    "allInclusive": "All-Inclusive Price",
+    "bookBtn": "Book Now",
+    "tours": {
+      "centro": {
+        "title": "Historic Center: Where the garnacha heart beats",
+        "location": "Historic Center",
+        "description": "A historic 7-stop route among colonial buildings. We visit iconic gems like Los Cocuyos and Churrería El Moro tasting the flavors that fuel locals and travelers alike."
+      },
+      "tepito": {
+        "title": "Tepito: Bold neighborhood, bolder flavor",
+        "location": "Tepito",
+        "description": "An authentic look into the neighborhood, its history, and its community. Traditional food, recipes passed down through generations, and exclusive local flavors."
+      },
+      "coyoacan": {
+        "title": "Coyoacán: Tradition, culture… and street snacks",
+        "location": "Coyoacán",
+        "description": "A bohemian route through cobblestone streets and plazas. Includes classic stops like Café El Jarocho, food markets, and traditional desserts."
+      },
+      "merced": {
+        "title": "La Merced + Jamaica: Flavor paradise",
+        "location": "Markets",
+        "description": "Expert level. An intense immersion into the markets that feed the city, tasting everything from homestyle stews to aguas frescas, quesadillas, and huaraches."
+      },
+      "narvarte": {
+        "title": "Narvarte: The taco mecca",
+        "location": "Narvarte",
+        "description": "Purely dedicated to tacos (pastor, suadero, campechano). We visit heavyweights like El Vilsito, Tacos Tony, and El Maquech Púrpura."
+      },
+      "ultimate": {
+        "title": "Ultimate Taco Tour: Only for the brave",
+        "location": "All over CDMX",
+        "description": "A full-day tour exploring the essentials of Mexico City street food: birria, suadero, tripa, seafood, campechanos, and pulque. Pace your stomach."
+      }
+    },
+    "customTitle": "Build your trip",
+    "customDesc": "Coming with a big group, want a private tour for your company, or looking for a custom experience? We offer special, corporate, and private options.",
+    "customBtn": "Request Private Tour Quote",
+    "sponsorBadge": "Official Sponsor",
+    "toastTitle": "The Garnachero Toast",
+    "toastDesc1": "Every tour ends the way the best Mexican stories end: with a taco in one hand and a ",
+    "toastDesc2": " in the other.",
+    "modal": {
+      "subtitle": "Reserve your spot",
+      "nameLabel": "Full name",
+      "namePlaceholder": "e.g. John Doe",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "phoneLabel": "Phone (WhatsApp)",
+      "phonePlaceholder": "55 1234 5678",
+      "dateLabel": "Date",
+      "spotsLabel": "Spots",
+      "spot1": "1 Person",
+      "spot2": "2 People",
+      "spot3": "3 People",
+      "spot4": "4 People",
+      "spot5": "5 People",
+      "spot6": "6 People",
+      "spot7": "7 People (Private Tour)",
+      "submitting": "Processing booking...",
+      "confirm": "Confirm Booking — $1,550 MXN"
+    }
+  },
+  "CheckoutSuccess": {
+    "title": "You're officially part of the barrio!",
+    "subtitle": "We sent your receipt and ticket access to",
+    "confirmedBadge": "CONFIRMED TICKET",
+    "bookedBy": "BOOKED BY:",
+    "dateLabel": "DATE",
+    "timeLabel": "TIME",
+    "spotsLabel": "SPOTS",
+    "meetingPointLabel": "MEETING POINT",
+    "accessCode": "ACCESS CODE",
+    "folio": "Folio:",
+    "qrInstruction": "Show this QR code to the staff on the day of your tour.",
+    "moreToursBtn": "Explore more tours",
+    "downloadPdfBtn": "Download PDF"
+  },
+  "NotasPage": {
+    "titlePrefix": "The Garnacha ",
+    "titleHighlight": "Notes",
+    "subtitle": "Neighborhood news, unmissable events, and secrets from top taquerías so you can cook your own street-food gems at home.",
+    "searchPlaceholder": "Search an article...",
+    "filters": {
+      "all": "All",
+      "news": "News",
+      "recipes": "Recipes",
+      "events": "Events"
+    },
+    "readMore": "Read article",
+    "continueReading": "Continue reading",
+    "emptyTitle": "No notes here yet",
+    "emptySubtitle": "We're cooking up fresh content for this section.",
+    "articles": {
+      "n1": {
+        "category": "News",
+        "title": "The legendary suadero stand moves corners",
+        "excerpt": "After 30 years on the same sidewalk, Don Beto announces his new spot just two blocks away. Here are all the details on this historic move.",
+        "date": "Nov 14, 2026",
+        "readTime": "3 min"
+      },
+      "n2": {
+        "category": "Recipes",
+        "title": "Make authentic Peanut Salsa Macha at home",
+        "excerpt": "The best-kept secret of CDMX taquerías, now in your kitchen with just 5 ingredients you probably already have in your pantry.",
+        "date": "Nov 12, 2026",
+        "readTime": "5 min"
+      },
+      "n3": {
+        "category": "Events",
+        "title": "Enchilada Fair 2026: Everything you need to know",
+        "excerpt": "Over 50 vendors gather this weekend in Iztapalapa. Check out schedules, prices, and can't-miss stands.",
+        "date": "Nov 10, 2026",
+        "readTime": "4 min"
+      },
+      "n4": {
+        "category": "News",
+        "title": "5 Taquerías open 24 hours in CDMX",
+        "excerpt": "For late-night cravings after the party, we put together the ultimate nocturnal survival route.",
+        "date": "Nov 08, 2026",
+        "readTime": "6 min"
+      },
+      "n5": {
+        "category": "Recipes",
+        "title": "How to cure your new molcajete before using it",
+        "excerpt": "If you just bought one at the market, don't use it right away. Follow this step-by-step guide to season it for salsa.",
+        "date": "Nov 05, 2026",
+        "readTime": "4 min"
+      }
+    }
+  },
+  "ToursSection": {
+    "title": "Most Booked Tours",
+    "subtitle": "Experience Mexico City one bite at a time with our guided neighborhood food tours.",
+    "priceLabel": "Per person",
+    "bookButton": "Book tour",
+    "mostPopular": "Most Popular"
+  },
+  "ToursMotionShowcase": {
+    "heading": "Explore the routes step by step",
+    "subtitle": "Scroll or use the bottom arrows to browse all 6 routes and check out their stops.",
+    "hoursSuffix": "hrs approx.",
+    "stopsTitle": "Featured stops",
+    "priceLabel": "Price per person",
+    "ctaButton": "Book this tour",
+    "prevAria": "Previous route",
+    "nextAria": "Next route",
+    "viewAria": "View {title}",
+    "tours": {
+      "centro-historico": {
+        "title": "Historic Center",
+        "description": "Historic alleys, century-old taquerías, traditional cantinas, and the street-food pulse of the city's heart.",
+        "stops": {
+          "stop1Name": "El Paisa Basket Tacos",
+          "stop1Specialty": "Adobo, potato, and pressed pork rind",
+          "stop2Name": "Tío Pepe Cantina",
+          "stop2Specialty": "Classic bar snacks and old-school vibe",
+          "stop3Name": "Churrería El Moro",
+          "stop3Specialty": "Freshly fried churros and thick hot chocolate"
+        }
+      },
+      "merced-jamaica": {
+        "title": "La Merced + Jamaica",
+        "description": "Full immersion through flower aisles, exotic fruits, made-to-order fried quesadillas, and hearty morning broths.",
+        "stops": {
+          "stop1Name": "Quesadilla Alley",
+          "stop1Specialty": "Blue corn masa, squash blossom, and brain",
+          "stop2Name": "Jamaica Market",
+          "stop2Specialty": "Traditional esquites and fresh fruit waters",
+          "stop3Name": "Mixiote Tacos",
+          "stop3Specialty": "Steamed lamb with salsa borracha"
+        }
+      },
+      "tepito": {
+        "title": "Tepito",
+        "description": "The most authentic, unfiltered route: legendary migas, crispy tripa tacos, and true neighborhood hospitality.",
+        "stops": {
+          "stop1Name": "La Güera's Migas",
+          "stop1Specialty": "Bone broth with bread and chile de árbol",
+          "stop2Name": "El Güero Tripa Tacos",
+          "stop2Specialty": "Crispy tripe with raw green salsa",
+          "stop3Name": "Neighborhood Licuachelas",
+          "stop3Specialty": "Refreshing stop with tamarind rim"
+        }
+      },
+      "coyoacan": {
+        "title": "Coyoacán",
+        "description": "Tree-lined plazas, iconic market tostadas, café de olla, and historic street bites in southern CDMX.",
+        "stops": {
+          "stop1Name": "Coyoacán Tostadas",
+          "stop1Specialty": "Beef trotters, chicken tinga, and shrimp",
+          "stop2Name": "Café El Jarocho",
+          "stop2Specialty": "Spiced clay-pot coffee and sweet bread",
+          "stop3Name": "Garden Sorbet Stands",
+          "stop3Specialty": "Mamey and beso de ángel sorbets"
+        }
+      },
+      "narvarte": {
+        "title": "Narvarte",
+        "description": "The neighborhood with the highest density of cult taquerías per block: pastor negro, confit suadero, and cheese crusts.",
+        "stops": {
+          "stop1Name": "El Vilsito",
+          "stop1Specialty": "Al pastor tacos and gringas at an auto shop",
+          "stop2Name": "Tacos Tony",
+          "stop2Specialty": "Confit suadero and Mexican sausage",
+          "stop3Name": "Los Cuñados Taquería",
+          "stop3Specialty": "Mixed meat tacos with habanero salsa"
+        }
+      },
+      "ultimate-taco": {
+        "title": "Ultimate Taco Tour",
+        "description": "The ultimate lineup of trompos, charcoal, and griddle stops in a single night built for true taco devotees.",
+        "stops": {
+          "stop1Name": "Late-Night Trompo",
+          "stop1Specialty": "Pastor with charcoal-roasted pineapple",
+          "stop2Name": "Street Grill",
+          "stop2Specialty": "Ribs and volcanes with melted cheese",
+          "stop3Name": "Sweet Finale",
+          "stop3Specialty": "Traditional street dessert"
+        }
+      }
+    }
+  },
+  "AccountPage": {
+    "sidebarTitle": "My Profile",
+    "myAccount": "My Account",
+    "myOrders": "My Orders",
+    "logout": "Log Out",
+    "greeting": "What's up, {name}!",
+    "subtitle": "Manage your garnachero identity.",
+    "editAvatar": "Edit",
+    "memberSince": "Member since {year}",
+    "yourData": "Your Info",
+    "edit": "Edit",
+    "emailLabel": "Email",
+    "phoneLabel": "Phone",
+    "phoneFallback": "Not registered",
+    "userIdLabel": "User ID",
+    "recentOrders": "Recent Orders",
+    "viewHistory": "View history",
+    "orderTypeTour": "Tour",
+    "orderTypeMerch": "Merch Store",
+    "statusCompleted": "completed",
+    "statusPending": "pending"
+  },
+  "ContentSection": {
+    "title": "Latest videos from La Ruta",
+    "subtitle": "Join us to discover the most iconic flavors, markets, and street corners across the country. Subscribe so you don't miss new routes.",
+    "subscribe": "Subscribe",
+    "newBadge": "New",
+    "watchBadge": "Watch",
+    "trendingBadge": "Trending"
+  }
+}
