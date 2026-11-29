@@ -1,13 +1,21 @@
 'use client';
 
+import Image from 'next/image';
 import React, { useState } from 'react';
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
 import { Menu, X, User, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
+import { ShoppingBag } from 'lucide-react';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function Header() {
+  const openCart = useCartStore((state) => state.openCart);
+
+  const totalItems = useCartStore((state) =>
+    state.items.reduce((total, item) => total + item.quantity, 0)
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
 
@@ -99,11 +107,16 @@ export default function Header() {
           </div>
 
           <Link href={`/${locale}`} className="flex-shrink-0 flex items-center justify-center hover:scale-105 transition-transform">
-            <img
-              src="https://tqvxroskvdpequxsizli.supabase.co/storage/v1/object/public/Laruta/Publico/lrg_2.png"
-              alt="La Ruta de la Garnacha"
-              className="h-10 w-auto object-contain"
-            />
+            <div className="relative w-40 h-10">
+              <Image
+                src="/brand/lrg_2.png"
+                alt="La Ruta de la Garnacha"
+                fill
+                sizes="160px"
+                preload
+                className="object-contain"
+  />
+</div>
           </Link>
 
           {/* MENÚ MÓVIL: Selector de idioma */}
@@ -159,6 +172,20 @@ export default function Header() {
               <span>{locale.toUpperCase()}</span>
             </button>
           </div>
+          <button
+            type="button"
+            onClick={openCart}
+            aria-label={locale === 'en' ? 'Open cart' : 'Abrir carrito'}
+            className="relative shrink-0 ml-3 p-2 text-zinc-900 hover:text-white transition-colors"
+          >
+            <ShoppingBag className="w-5 h-5" />
+
+            {totalItems > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center">
+                {totalItems}
+              </span>
+            )}
+        </button>
         </nav>
       </motion.header>
 

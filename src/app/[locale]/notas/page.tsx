@@ -1,5 +1,5 @@
 'use client';
-
+import Image from 'next/image';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -184,10 +184,12 @@ export default function NotasPage() {
               {featuredNote && (
                 <article className="mb-12 group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row cursor-pointer">
                   <div className="w-full md:w-3/5 h-64 md:h-[400px] overflow-hidden relative">
-                    <img 
-                      src={featuredNote.image} 
-                      alt={featuredNote.title} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    <Image
+                      src={featuredNote.image}
+                      alt={featuredNote.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 60vw"
+                      className="object-cover group-hover:scale-105 transition-transform duration-700"
                     />
                   </div>
                   <div className="w-full md:w-2/5 p-8 md:p-12 flex flex-col justify-center">
@@ -224,11 +226,14 @@ export default function NotasPage() {
                     className="group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:border-orange-300 transition-all duration-300 flex flex-col cursor-pointer"
                   >
                     <div className="h-56 relative overflow-hidden bg-zinc-100">
-                      <img 
-                        src={note.image} 
-                        alt={note.title} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      <Image
+                        src={note.image}
+                        alt={note.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
+
                       <div className="absolute top-4 left-4">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/90 backdrop-blur-sm border border-white/20 text-zinc-900 text-[10px] font-black uppercase tracking-wider rounded-lg shadow-sm">
                           {note.icon}

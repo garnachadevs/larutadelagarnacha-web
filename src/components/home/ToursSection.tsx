@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import Image from 'next/image';
 
 interface FeaturedTour {
   id: string;
@@ -65,18 +66,9 @@ const FEATURED_TOURS: FeaturedTour[] = [
 ];
 
 export const ToursSection: React.FC = () => {
-  const t = useTranslations('Tours');
+  const t = useTranslations('ToursSection');
   const locale = useLocale();
   const isEn = locale === 'en';
-
-  const safeHeading = (key: string, fallback: string) => {
-    try {
-      const value = t(key);
-      return value && !value.includes('Tours.') ? value : fallback;
-    } catch {
-      return fallback;
-    }
-  };
 
   return (
     <section className="py-20 bg-white text-neutral-900">
@@ -84,10 +76,7 @@ export const ToursSection: React.FC = () => {
         {/* TÍTULO PRINCIPAL LIMPIO SIN ETIQUETA SUPERIOR */}
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-neutral-900 uppercase tracking-tight">
-            {safeHeading(
-              'mostBookedTitle',
-              isEn ? 'Most Booked Tours' : 'Los tours más reservados'
-            )}
+            {t('title')}
           </h2>
         </div>
 
@@ -109,10 +98,12 @@ export const ToursSection: React.FC = () => {
                   transition={{ duration: 0.4, delay: index * 0.08 }}
                   className="group relative rounded-[28px] overflow-hidden bg-neutral-950 text-white min-h-[520px] sm:min-h-[560px] flex flex-col justify-end p-6 sm:p-7 shadow-lg"
                 >
-                  <img
+                  <Image
                     src={tour.image}
                     alt={title}
-                    className="absolute inset-0 w-full h-full object-cover object-center opacity-75 group-hover:scale-105 transition-transform duration-500"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover object-center opacity-75 group-hover:scale-105 transition-transform duration-500"
                   />
                   <div
                     aria-hidden="true"
@@ -166,10 +157,12 @@ export const ToursSection: React.FC = () => {
               >
                 <div className="space-y-5">
                   <div className="relative rounded-[20px] overflow-hidden bg-neutral-100 h-64 sm:h-72">
-                    <img
+                    <Image
                       src={tour.image}
                       alt={title}
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
                     <span className="absolute top-3 right-3 bg-orange-500 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-xs">
                       {tour.priceLabel}

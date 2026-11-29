@@ -39,7 +39,7 @@ export default function MiCuentaPage() {
         animate={{ opacity: 1, y: 0 }}
       >
         <h1 className="text-3xl font-bold text-neutral-900">
-          {t("greeting", { name: usuario.nombre })} 🌮
+          {t("greeting", { name: usuario.nombre ?? "Garnachero" })} 🌮
         </h1>
         <p className="text-neutral-500 mt-1">{t("subtitle")}</p>
       </motion.div>

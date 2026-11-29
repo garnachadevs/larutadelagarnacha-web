@@ -1,5 +1,5 @@
 "use client";
-
+import Image from 'next/image';
 import React, { useState } from "react";
 import {
   AvatarConfig,
@@ -78,11 +78,14 @@ export default function AvatarControls({
               {opt.id === "none" ? (
                 <span className="text-xs">🚫</span>
               ) : (
-                <img
+                <Image
                   src={`/avatars/${opt.id}.svg`}
+                  width={40}
+                  height={40}
+                  unoptimized
                   className="w-full h-full object-contain"
                   alt={opt.nombre}
-                />
+                  />
               )}
             </div>
             <span className="text-[10px] text-neutral-600 truncate w-full text-center">

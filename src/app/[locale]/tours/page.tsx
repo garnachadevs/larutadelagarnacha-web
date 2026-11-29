@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -12,6 +14,7 @@ import ToursMotionShowcase from '@/components/home/ToursMotionShowcase';
 export default function ToursPage() {
   const t = useTranslations('ToursPage');
   const locale = useLocale();
+  const router = useRouter();
 
   const DAILIES_TOURS = [
     {
@@ -77,14 +80,17 @@ export default function ToursPage() {
     openBookingModal(matchedTour);
   };
 
+  
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
+
+    // Simulación temporal de Mercado Pago
     setTimeout(() => {
-      window.location.href = `/${locale}/checkout/success`;
+      router.push(`/${locale}/checkout/success`);
     }, 1500);
   };
+  
 
   return (
     <main className="min-h-screen bg-white font-sans selection:bg-orange-500/30 selection:text-orange-900 relative">
@@ -129,10 +135,12 @@ export default function ToursPage() {
                 className="bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow flex flex-col group"
               >
                 <div className="h-56 relative overflow-hidden bg-zinc-100">
-                  <img
+                  <Image
                     src={tour.image}
                     alt={tour.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
                 
@@ -232,7 +240,15 @@ export default function ToursPage() {
                 {t('toastDesc1')}<strong className="text-yellow-500">Cerveza Victoria</strong>{t('toastDesc2')}
               </p>
               <div className="flex gap-4 items-center opacity-70">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/1/18/Victoria_cerveza_logo.png" alt="Cerveza Victoria" className="h-12 object-contain grayscale hover:grayscale-0 transition-all duration-300" />
+                <div className="relative w-40 h-12">
+                  <Image
+                    src="https://upload.wikimedia.org/wikipedia/commons/1/18/Victoria_cerveza_logo.png"
+                    alt="Cerveza Victoria"
+                    fill
+                    sizes="160px"
+                    className="object-contain object-left grayscale hover:grayscale-0 transition-all duration-300"
+                  />
+                </div>  
               </div>
             </div>
           </div>

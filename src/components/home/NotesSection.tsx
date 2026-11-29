@@ -5,6 +5,11 @@ import { motion } from 'framer-motion';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { PlayCircle, Play } from 'lucide-react';
+import {
+  isYouTubeVideoItem,
+  type YouTubeSearchResponse
+} from '@/types/youtube.types';
+import Image from 'next/image';
 
 interface VideoItem {
   id: string;
@@ -65,12 +70,12 @@ export const NotesSection: React.FC = () => {
         );
         if (!res.ok) return;
 
-        const data = await res.json();
+        const data: YouTubeSearchResponse = await res.json();
         if (!cancelled && Array.isArray(data.items) && data.items.length > 0) {
           const mapped: VideoItem[] = data.items
-            .filter((item: any) => item?.id?.videoId)
+            .filter(isYouTubeVideoItem)
             .slice(0, 4)
-            .map((item: any) => {
+            .map((item) => {
               const videoId = item.id.videoId;
               return {
                 id: videoId,
@@ -145,10 +150,12 @@ export const NotesSection: React.FC = () => {
               className="group flex flex-col gap-3 rounded-2xl bg-neutral-900/90 border border-neutral-700/80 p-3.5 hover:border-orange-400/60 transition-colors"
             >
               <div className="relative aspect-video bg-neutral-900 rounded-xl overflow-hidden shadow-sm group-hover:shadow-xl transition-shadow">
-                <img
+                <Image
                   src={video.thumbnail}
                   alt={video.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/15 group-hover:bg-black/35 transition-colors" />
 

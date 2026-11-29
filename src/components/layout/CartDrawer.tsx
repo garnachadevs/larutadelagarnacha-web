@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Trash2, ShieldCheck, Box, Flame } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
+import Image from 'next/image';
 
 export const CartDrawer: React.FC = () => {
   const { 
@@ -40,12 +41,12 @@ export const CartDrawer: React.FC = () => {
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={closeCart}
-            className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-[120]"
           />
           <motion.div 
             initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-full sm:w-[400px] bg-zinc-900 border-l border-white/10 z-50 flex flex-col shadow-2xl"
+            className="fixed top-0 right-0 h-full w-full sm:w-[400px] bg-zinc-900 border-l border-white/10 z-[130] flex flex-col shadow-2xl"
           >
             <div className="p-5 border-b border-white/10 flex items-center justify-between bg-zinc-950/50">
               <h2 className="text-lg font-black text-white">Tu Orden</h2>
@@ -75,7 +76,13 @@ export const CartDrawer: React.FC = () => {
               ) : (
                 items.map((item) => (
                   <div key={`${item.id}-${item.selectedSize || ''}`} className="flex gap-4 p-3 bg-zinc-950/50 rounded-xl border border-white/5">
-                    <img src={item.image} alt={item.title} className="w-16 h-16 rounded-lg object-cover" />
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      width={64}
+                      height={64}
+                      className="w-16 h-16 shrink-0 rounded-lg object-cover"
+                    />
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
                         <h4 className="text-sm font-bold text-white line-clamp-2 leading-tight">{item.title}</h4>
@@ -120,7 +127,7 @@ export const CartDrawer: React.FC = () => {
                   </div>
                 </div>
                 <button className="w-full py-4 rounded-xl bg-white text-zinc-950 font-black text-base hover:bg-zinc-200 transition-colors shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                  Proceder al Pago Seguros
+                  Pago próximamente
                 </button>
               </div>
             )}

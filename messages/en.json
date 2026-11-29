@@ -153,17 +153,17 @@
     }
   },
   "CheckoutSuccess": {
-    "title": "You're officially part of the barrio!",
-    "subtitle": "We sent your receipt and ticket access to",
-    "confirmedBadge": "CONFIRMED TICKET",
+    "title": "Simulation completed",
+    "subtitle": "This is a demonstration. No payment was processed.",
+    "confirmedBadge": "DEMO TICKET",
+    "accessCode": "DEMO CODE",
     "bookedBy": "BOOKED BY:",
     "dateLabel": "DATE",
     "timeLabel": "TIME",
     "spotsLabel": "SPOTS",
     "meetingPointLabel": "MEETING POINT",
-    "accessCode": "ACCESS CODE",
     "folio": "Folio:",
-    "qrInstruction": "Show this QR code to the staff on the day of your tour.",
+    "qrInstruction": "This ticket is not valid for event admission.",
     "moreToursBtn": "Explore more tours",
     "downloadPdfBtn": "Download PDF"
   },

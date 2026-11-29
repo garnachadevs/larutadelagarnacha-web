@@ -153,17 +153,17 @@
     }
   },
   "CheckoutSuccess": {
-    "title": "¡Ya eres parte del barrio!",
-    "subtitle": "Enviamos tu recibo y acceso a",
-    "confirmedBadge": "BOLETO CONFIRMADO",
+    "title": "Simulación completada",
+    "subtitle": "Esta es una demostración. No se realizó ningún cobro.",
+    "confirmedBadge": "BOLETO DE PRUEBA",
+    "accessCode": "CÓDIGO DE DEMOSTRACIÓN",
+    "qrInstruction": "Este boleto no es válido para acceder a un evento.",
     "bookedBy": "A NOMBRE DE:",
     "dateLabel": "FECHA",
     "timeLabel": "HORA",
     "spotsLabel": "LUGARES",
     "meetingPointLabel": "PUNTO DE ENCUENTRO",
-    "accessCode": "CÓDIGO DE ACCESO",
     "folio": "Folio:",
-    "qrInstruction": "Presenta este código al staff el día del evento.",
     "moreToursBtn": "Ver más tours",
     "downloadPdfBtn": "Descargar PDF"
   },

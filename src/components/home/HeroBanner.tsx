@@ -59,12 +59,19 @@ export const HeroBanner: React.FC = () => {
     setCurrentIndex((prevIndex) => (prevIndex === 0 ? UNIVERSO_DATA.length - 1 : prevIndex - 1));
   };
 
+  
+  const slideCount = UNIVERSO_DATA.length;
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      nextSlide();
-    }, 5000); 
-    return () => clearInterval(timer);
-  }, [currentIndex]); 
+    const timer = setTimeout(() => {
+      setCurrentIndex((prevIndex) =>
+        (prevIndex + 1) % slideCount
+      );
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [currentIndex, slideCount]);
+  
 
   return (
     <section className="py-24 bg-neutral-50 relative overflow-hidden">

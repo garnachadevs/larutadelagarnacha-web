@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import {
+  isYouTubeVideoItem,
+  type YouTubeSearchResponse
+} from '@/types/youtube.types';
+import Image from 'next/image';
 
 interface YouTubeVideo {
   id: string;
@@ -60,14 +65,20 @@ export const ContentSection: React.FC = () => {
   const [videos, setVideos] = useState<YouTubeVideo[]>(FALLBACK_VIDEOS);
   const [isLoading, setIsLoading] = useState(false);
 
-  const safeText = (key: string, fallback: string) => {
-    try {
-      const value = t(key);
-      return value && !value.includes('ContentSection.') ? value : fallback;
-    } catch {
-      return fallback;
-    }
-  };
+  const safeText = useCallback(
+    (key: string, fallback: string) => {
+      try {
+        const value = t(key);
+
+        return value && !value.includes('ContentSection.')
+          ? value
+          : fallback;
+      } catch {
+        return fallback;
+      }
+    },
+    [t]
+  );
 
   useEffect(() => {
     const apiKey = process.env.NEXT_PUBLIC_YOUTUBE_API_KEY;
@@ -84,12 +95,12 @@ export const ContentSection: React.FC = () => {
 
         if (!response.ok) throw new Error('Fallo al conectar con YouTube API');
 
-        const data = await response.json();
+        const data: YouTubeSearchResponse = await response.json();
 
         if (!cancelled && Array.isArray(data.items) && data.items.length > 0) {
           const formattedVideos: YouTubeVideo[] = data.items
-            .filter((item: any) => item?.id?.videoId)
-            .map((item: any) => {
+            .filter(isYouTubeVideoItem)
+            .map((item) => {
               const videoId = item.id.videoId;
               return {
                 id: videoId,
@@ -126,7 +137,7 @@ export const ContentSection: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [safeText]);
 
   return (
     <section id="contenido" className="py-24 bg-zinc-950 text-white border-t border-zinc-900 relative">
@@ -179,10 +190,12 @@ export const ContentSection: React.FC = () => {
               className="group flex flex-col rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-3 hover:border-zinc-700 transition-colors"
             >
               <div className="relative aspect-video rounded-xl overflow-hidden mb-4 bg-zinc-900 border border-zinc-800 group-hover:border-zinc-600 transition-colors">
-                <img
+                <Image
                   src={video.thumbnail}
                   alt={video.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
 
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">

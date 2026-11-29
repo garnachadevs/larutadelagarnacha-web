@@ -10,7 +10,7 @@ export default function CheckoutSuccessPage() {
   const locale = useLocale();
 
   const mockOrder = {
-    orderId: 'LRG-8472-MX',
+    orderId: 'DEMO-8472-MX',
     tourName: 'Narvarte: La meca taquera',
     clientName: 'Juan Pérez',
     date: '18 Nov 2026',
@@ -34,7 +34,7 @@ export default function CheckoutSuccessPage() {
           </h1>
           <p className="text-lg text-zinc-600 max-w-xl mx-auto flex items-center justify-center gap-2">
             <Mail className="w-5 h-5 text-orange-500" />
-            {t('subtitle')} <strong className="text-zinc-900">{mockOrder.email}</strong>
+            {t('subtitle')} 
           </p>
         </div>
 

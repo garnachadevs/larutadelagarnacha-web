@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
@@ -88,10 +89,16 @@ export const GallerySection: React.FC = () => {
               transition={{ duration: 0.45, delay: index * 0.08 }}
               className={`group relative block rounded-2xl overflow-hidden bg-neutral-100 shadow-sm cursor-pointer ${item.classes}`}
             >
-              <img
+              <Image
                 src={item.src}
                 alt={item.alt}
-                className={`w-full h-full object-cover ${
+                fill
+                sizes={
+                  item.classes.includes('col-span-2')
+                    ? '(max-width: 1280px) 66vw, 850px'
+                    : '(max-width: 1280px) 33vw, 425px'
+                }
+                className={`object-cover ${
                   item.objectPosition ?? 'object-center'
                 } group-hover:scale-105 transition-transform duration-500`}
               />

@@ -4,8 +4,7 @@ import { ToursSection } from '@/components/home/ToursSection'; // <--- Importamo
 import { AlburesSection } from '@/components/home/AlburesSection';
 import { NotesSection } from '@/components/home/NotesSection';
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+export default function HomePage() {
 
   return (
     <>

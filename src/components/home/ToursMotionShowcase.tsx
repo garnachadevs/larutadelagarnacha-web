@@ -1,5 +1,5 @@
 "use client";
-
+import Image from 'next/image';
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -327,10 +327,12 @@ export function ToursMotionShowcase({
                     className="absolute w-72 sm:w-80 cursor-pointer select-none overflow-hidden rounded-3xl border border-white/15 bg-neutral-900 shadow-2xl transition-shadow will-change-transform"
                   >
                     <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-800">
-                      <img
+                      <Image
                         src={tour.image}
                         alt={tour.title}
-                        className="h-full w-full object-cover object-top"
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover object-top"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                       <div className="absolute bottom-4 left-4 right-4">

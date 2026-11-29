@@ -1,64 +1,87 @@
-'use server'
 
-import { createClient } from '@supabase/supabase-js'
+'use server';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+import { randomUUID } from 'node:crypto';
 
-export async function createTicket(formData: FormData) {
-  const tourName = formData.get('tourName') as string
-  const customerName = formData.get('customerName') as string
-
-  try {
-    const { data, error } = await supabase
-      .from('tickets')
-      .insert([{ tour_name: tourName, customer_name: customerName, status: 'activo' }])
-      .select()
-      .single()
-
-    if (error) {
-      return { 
-        success: false, 
-        message: `Error SQL: ${error.message} (Código: ${error.code})` 
-      }
-    }
-
-    if (!data) {
-      return { success: false, message: 'La tabla existe, pero no devolvió los datos del boleto.' }
-    }
-
-    return { success: true, ticket: data }
-  } catch (err: any) {
-    return { success: false, message: `Error de conexión: ${err.message}` }
-  }
+interface DemoTicket {
+  id: string;
+  tour_name: string;
+  customer_name: string;
+  status: 'demo';
 }
 
-export async function redeemTicket(ticketId: string) {
-  try {
-    const { data, error } = await supabase
-      .from('tickets')
-      .update({ status: 'usado' })
-      .eq('id', ticketId)
-      .eq('status', 'activo')
-      .select()
-      .single()
-
-    if (error || !data) {
-      const check = await supabase.from('tickets').select('status').eq('id', ticketId).single()
-      if (check.data?.status === 'usado') {
-        return { success: false, message: '¡Cuidado! Este boleto YA FUE USADO.' }
-      }
-      return { success: false, message: 'Boleto no encontrado o inválido.' }
+type TicketResult =
+  | {
+      success: true;
+      ticket: DemoTicket;
+      message: string;
     }
+  | {
+      success: false;
+      ticket?: never;
+      message: string;
+    };
 
-    return { 
-      success: true, 
-      message: 'Boleto validado correctamente. Acceso permitido.', 
-      ticket: data 
-    }
-  } catch (err) {
-    return { success: false, message: 'Error de conexión con el servidor.' }
+// Generación temporal de boletos de demostración.
+export async function createTicket(
+  formData: FormData
+): Promise<TicketResult> {
+
+  // Bloquear la generación simulada en producción.
+  if (process.env.NODE_ENV !== 'development') {
+    return {
+      success: false,
+      message: 'El simulador no está disponible en producción.',
+    };
   }
+
+  const tourName = formData.get('tourName');
+  const customerName = formData.get('customerName');
+
+  // Validar los datos recibidos.
+  if (
+    typeof tourName !== 'string' ||
+    typeof customerName !== 'string' ||
+    !tourName.trim() ||
+    !customerName.trim() ||
+    tourName.length > 150 ||
+    customerName.length > 100
+  ) {
+    return {
+      success: false,
+      message: 'Los datos proporcionados no son válidos.',
+    };
+  }
+
+  const ticket: DemoTicket = {
+    id: `DEMO-${randomUUID()}`,
+    tour_name: tourName.trim(),
+    customer_name: customerName.trim(),
+    status: 'demo',
+  };
+
+  return {
+    success: true,
+    ticket,
+    message: 'Boleto de demostración generado.',
+  };
+}
+
+// La validación real permanecerá deshabilitada
+// hasta implementar autenticación y permisos.
+export async function redeemTicket(
+  ticketId: string
+): Promise<{ success: boolean; message: string }> {
+
+  if (ticketId.startsWith('DEMO-')) {
+    return {
+      success: false,
+      message: 'Este boleto es de prueba y no permite el acceso.',
+    };
+  }
+
+  return {
+    success: false,
+    message: 'El sistema de validación todavía no está habilitado.',
+  };
 }

@@ -6,7 +6,13 @@ import { TicketQR } from '@/components/TicketQR';
 
 export default function CheckoutSimulator() {
   const [loading, setLoading] = useState(false)
-  const [generatedTicket, setGeneratedTicket] = useState<{ id: string, tour_name: string } | null>(null)
+  
+  const [generatedTicket, setGeneratedTicket] = useState<{
+    id: string;
+    tour_name: string;
+    customer_name: string;
+  } | null>(null);
+  
   const [error, setError] = useState('')
 
   const handlePurchase = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -20,7 +26,7 @@ export default function CheckoutSimulator() {
     if (result.success && result.ticket) {
       setGeneratedTicket(result.ticket)
     } else {
-      setError(result.message)
+      setError(result.message ?? 'No se pudo generar el boleto.')
     }
     
     setLoading(false)
@@ -30,7 +36,15 @@ export default function CheckoutSimulator() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
         <h2 className="text-2xl font-bold text-green-600 mb-6">¡Reserva Confirmada!</h2>
-        <TicketQR ticketId={generatedTicket.id} tourName={generatedTicket.tour_name} />
+        <TicketQR
+          orderId={generatedTicket.id}
+          tourName={generatedTicket.tour_name}
+          clientName={generatedTicket.customer_name}
+          date="Por confirmar"
+          time="Por confirmar"
+          pax={1}
+          location="Por confirmar"
+/>
         <button onClick={() => setGeneratedTicket(null)} className="mt-8 text-orange-600 underline">
           Simular otra compra
         </button>
@@ -42,6 +56,10 @@ export default function CheckoutSimulator() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
       <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full">
         <h1 className="text-2xl font-bold text-gray-800 mb-6">Comprar Acceso</h1>
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Modo demostración. No se realizarán cargos ni se
+          generarán reservaciones reales.
+        </div>
         
         <form onSubmit={handlePurchase} className="flex flex-col gap-4">
           <div>
