@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef, useState } from 'react';
@@ -16,15 +15,18 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
+import type { CatalogProduct } from '@/types/catalog.types';
 import {
-  SIZES,
-  type StoreProduct,
-} from '@/data/store-products';
+  PRODUCT_PLACEHOLDER,
+  colorLabel,
+  variantLabel,
+  priceLabel,
+} from '@/lib/catalog-display';
 
 import { useCartStore } from '@/store/useCartStore';
 
 interface Props {
-  product: StoreProduct;
+  product: CatalogProduct;
 }
 
 export default function ProductDetail({ product }: Props) {
@@ -35,44 +37,47 @@ export default function ProductDetail({ product }: Props) {
   // ESTADOS Y CONFIGURACIÓN
   // ==========================================
 
-  const [size, setSize] = useState<string | null>(null);
+  const [variantId, setVariantId] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const addItem = useCartStore((state) => state.addItem);
 
-  const images = Array.from(
-    new Set([product.image, ...product.gallery])
-  );
+  const images = Array.from(new Set(
+    [product.image, ...product.gallery].filter(
+      (image): image is string => image !== null
+    )
+  ));
+
+  if (images.length === 0) images.push(PRODUCT_PLACEHOLDER);
 
   const hasGallery = images.length > 1;
 
-  const formattedPrice = new Intl.NumberFormat(
-    locale === 'en' ? 'en-US' : 'es-MX',
-    {
-      style: 'currency',
-      currency: 'MXN',
-      currencyDisplay: 'narrowSymbol',
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 0,
-    }
-  ).format(product.price);
+  const selectedVariant = product.variants.find(
+    (variant) => variant.id === variantId
+  );
+  const colors = [...new Set(product.variants.map((variant) => variant.color))];
+  const multipleColors = colors.length > 1;
+  const colorText = selectedVariant
+    ? colorLabel(selectedVariant.color, isEn)
+    : colors.map((color) => colorLabel(color, isEn)).join(' / ');
+  const formattedPrice = priceLabel(product, selectedVariant, locale);
 
   // ==========================================
   // CARRITO
   // ==========================================
 
   const handleAddToCart = () => {
-    if (!size || !SIZES.includes(size)) return;
+    if (!selectedVariant) return;
 
     addItem({
-      id: product.id,
+      id: selectedVariant.id,
       type: 'product',
-      title: product.title,
-      price: product.price,
-      image: product.image,
-      selectedSize: size,
+      title: `${product.title} · ${colorLabel(selectedVariant.color, isEn)}`,
+      price: selectedVariant.priceCents / 100,
+      image: product.image ?? PRODUCT_PLACEHOLDER,
+      selectedSize: selectedVariant.size,
     });
   };
 
@@ -274,11 +279,11 @@ export default function ProductDetail({ product }: Props) {
 
             {/* ETIQUETA DEL PRODUCTO */}
 
-            <div className="inline-flex px-3 py-1.5 bg-orange-50 text-orange-700 text-xs font-bold rounded-lg mb-6">
-
-              {product.tag}
-
-            </div>
+            {product.tag && (
+              <div className="inline-flex px-3 py-1.5 bg-orange-50 text-orange-700 text-xs font-bold rounded-lg mb-6">
+                {product.tag}
+              </div>
+            )}
 
             {/* ==========================================
                 COLOR
@@ -288,15 +293,17 @@ export default function ProductDetail({ product }: Props) {
 
               <p className="text-sm font-semibold mb-4">
 
-                {isEn ? 'Color: Black' : 'Color: Negro'}
+                {colorText ? `Color: ${colorText}` : (isEn ? 'No color available' : 'Sin color disponible')}
 
               </p>
 
-              <div
-                role="img"
-                aria-label={isEn ? 'Black' : 'Negro'}
-                className="w-10 h-10 rounded-full bg-zinc-950 ring-2 ring-orange-500 ring-offset-2"
-              />
+              {colors.length === 1 && colors[0] === 'negro' && (
+                <div
+                  role="img"
+                  aria-label={isEn ? 'Black' : 'Negro'}
+                  className="w-10 h-10 rounded-full bg-zinc-950 ring-2 ring-orange-500 ring-offset-2"
+                />
+              )}
 
             </div>
 
@@ -308,9 +315,9 @@ export default function ProductDetail({ product }: Props) {
 
               <p className="text-sm font-bold">
 
-                {isEn
-                  ? 'Select your size'
-                  : 'Selecciona tu talla'}
+                {multipleColors
+                  ? (isEn ? 'Select size and color' : 'Selecciona talla y color')
+                  : (isEn ? 'Select your size' : 'Selecciona tu talla')}
 
               </p>
 
@@ -327,23 +334,23 @@ export default function ProductDetail({ product }: Props) {
 
             </div>
 
-            <div className="grid grid-cols-4 gap-2 mb-6">
+            <div className={`grid gap-2 mb-6 ${multipleColors ? 'grid-cols-2' : 'grid-cols-4'}`}>
 
-              {SIZES.map((item) => (
+              {product.variants.map((variant) => (
 
                 <button
-                  key={item}
+                  key={variant.id}
                   type="button"
-                  aria-pressed={size === item}
-                  onClick={() => setSize(item)}
+                  aria-pressed={selectedVariant?.id === variant.id}
+                  onClick={() => setVariantId(variant.id)}
                   className={`py-4 border rounded-lg text-sm font-bold transition-all duration-200 ${
-                    size === item
+                    selectedVariant?.id === variant.id
                       ? 'bg-zinc-950 text-white border-zinc-950 shadow-md'
                       : 'bg-white text-zinc-900 border-zinc-300 hover:border-zinc-950 hover:bg-zinc-50'
                   }`}
                 >
 
-                  {item}
+                  {variantLabel(variant, multipleColors, isEn)}
 
                 </button>
 
@@ -358,7 +365,7 @@ export default function ProductDetail({ product }: Props) {
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={!size}
+              disabled={!selectedVariant}
               className="w-full py-4 px-5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all"
             >
 
@@ -370,13 +377,13 @@ export default function ProductDetail({ product }: Props) {
 
             </button>
 
-            {!size && (
+            {!selectedVariant && (
 
               <p className="text-xs text-zinc-500 mt-3 text-center">
 
-                {isEn
-                  ? 'Please select a size first.'
-                  : 'Selecciona una talla para continuar.'}
+                {product.variants.length === 0
+                  ? (isEn ? 'No variants available.' : 'Sin variantes disponibles.')
+                  : (isEn ? 'Please select an option first.' : 'Selecciona una opción para continuar.')}
 
               </p>
 
@@ -544,7 +551,7 @@ export default function ProductDetail({ product }: Props) {
           {/* IMAGEN AMPLIADA */}
 
           <Image
-            src={images[activeIndex] ?? product.image}
+            src={images[activeIndex] ?? images[0] ?? PRODUCT_PLACEHOLDER}
             alt={product.title}
             fill
             sizes="(max-width: 1200px) 95vw, 1152px"

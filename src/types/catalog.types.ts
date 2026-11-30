@@ -1,0 +1,22 @@
+
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  size: string;
+  color: string;
+  priceCents: number;
+}
+
+export interface CatalogProduct {
+  id: string;
+  slug: string;
+  title: string;
+  price: number | null;
+  image: string | null;
+  gallery: string[];
+  tag: string;
+  description: string;
+  descriptionEn: string;
+  category: string;
+  variants: ProductVariant[];
+}

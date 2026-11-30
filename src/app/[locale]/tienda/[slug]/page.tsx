@@ -1,7 +1,8 @@
-
 import { notFound } from 'next/navigation';
-import { PRODUCTS } from '@/data/store-products';
+import { getCatalogProduct } from '@/lib/catalog';
 import ProductDetail from './ProductDetail';
+
+export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{
@@ -11,15 +12,12 @@ interface Props {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { slug } = await params;
-
-  const product = PRODUCTS.find(
-    (item) => item.slug === slug
-  );
+  const { locale, slug } = await params;
+  const product = await getCatalogProduct(slug, locale);
 
   if (!product) {
     notFound();
   }
 
-  return <ProductDetail product={product} />;
+  return <ProductDetail key={`${locale}:${product.id}`} product={product} />;
 }
