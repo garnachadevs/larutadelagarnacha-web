@@ -1,10 +1,10 @@
-
 export interface ProductVariant {
   id: string;
   sku: string;
   size: string;
   color: string;
   priceCents: number;
+  available: boolean;
 }
 
 export interface CatalogProduct {

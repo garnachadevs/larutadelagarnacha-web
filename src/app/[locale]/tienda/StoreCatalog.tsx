@@ -44,7 +44,7 @@ export default function StoreCatalog({ products }: Props) {
       (item) => item.id === selectedVariants[product.id]
     );
 
-    if (!variant) return;
+    if (!variant?.available) return;
 
     addItem({
       id: variant.id,
@@ -154,7 +154,7 @@ export default function StoreCatalog({ products }: Props) {
           </div>
 
           <p className="mb-6 text-xs text-zinc-500">
-            {isEn ? 'Demo catalog. Availability is not yet verified.' : 'Catálogo de prueba. Disponibilidad por confirmar.'}
+            {isEn ? 'Demo stock. Adding to cart does not reserve items.' : 'Inventario de prueba. Agregar al carrito no reserva unidades.'}
           </p>
 
           {products.length === 0 && (
@@ -168,7 +168,7 @@ export default function StoreCatalog({ products }: Props) {
             {products.map((product, idx) => {
 
               const selectedVariant = product.variants.find(
-                (variant) => variant.id === selectedVariants[product.id]
+                (variant) => variant.id === selectedVariants[product.id] && variant.available
               );
               const colors = [...new Set(product.variants.map((variant) => variant.color))];
               const multipleColors = colors.length > 1;
@@ -316,16 +316,26 @@ export default function StoreCatalog({ products }: Props) {
                             key={variant.id}
                             type="button"
                             aria-pressed={selectedVariant?.id === variant.id}
+                            disabled={!variant.available}
                             onClick={() =>
                               handleVariantSelect(product.id, variant.id)
                             }
                             className={`flex-1 py-2 rounded-xl text-sm font-bold border transition-all ${
-                              selectedVariant?.id === variant.id
+                              !variant.available
+                                ? 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed'
+                                : selectedVariant?.id === variant.id
                                 ? 'bg-zinc-900 text-white border-zinc-900 shadow-md'
                                 : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50'
                             }`}
                           >
-                            {variantLabel(variant, multipleColors, isEn)}
+                            <span className={variant.available ? undefined : "line-through"}>
+                              {variantLabel(variant, multipleColors, isEn)}
+                            </span>
+                            {!variant.available && (
+                              <span className="block text-[10px] font-normal no-underline">
+                                {isEn ? 'Sold out' : 'Agotado'}
+                              </span>
+                            )}
                           </button>
 
                         ))}
@@ -338,7 +348,7 @@ export default function StoreCatalog({ products }: Props) {
 
                     <button
                       type="button"
-                      disabled={!selectedVariant}
+                      disabled={!selectedVariant?.available}
                       onClick={() => handleBuyClick(product)}
                       className="w-full py-4 rounded-xl font-black text-sm transition-all flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20 disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed"
                     >
@@ -351,12 +361,12 @@ export default function StoreCatalog({ products }: Props) {
 
                     </button>
 
-                    {!selectedVariant && (
+                    {!selectedVariant?.available && (
 
                       <p className="text-center text-[11px] text-zinc-500 mt-2">
 
-                        {product.variants.length === 0
-                          ? (isEn ? 'No variants available' : 'Sin variantes disponibles')
+                        {!product.variants.some((variant) => variant.available)
+                          ? (isEn ? 'No stock available' : 'Sin existencias disponibles')
                           : (isEn ? 'Select an option to continue' : 'Selecciona una opción para continuar')}
 
                       </p>

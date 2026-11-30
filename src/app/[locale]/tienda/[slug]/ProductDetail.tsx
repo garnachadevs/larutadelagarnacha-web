@@ -55,7 +55,7 @@ export default function ProductDetail({ product }: Props) {
   const hasGallery = images.length > 1;
 
   const selectedVariant = product.variants.find(
-    (variant) => variant.id === variantId
+    (variant) => variant.id === variantId && variant.available
   );
   const colors = [...new Set(product.variants.map((variant) => variant.color))];
   const multipleColors = colors.length > 1;
@@ -69,7 +69,7 @@ export default function ProductDetail({ product }: Props) {
   // ==========================================
 
   const handleAddToCart = () => {
-    if (!selectedVariant) return;
+    if (!selectedVariant?.available) return;
 
     addItem({
       id: selectedVariant.id,
@@ -342,15 +342,25 @@ export default function ProductDetail({ product }: Props) {
                   key={variant.id}
                   type="button"
                   aria-pressed={selectedVariant?.id === variant.id}
+                  disabled={!variant.available}
                   onClick={() => setVariantId(variant.id)}
                   className={`py-4 border rounded-lg text-sm font-bold transition-all duration-200 ${
-                    selectedVariant?.id === variant.id
+                    !variant.available
+                      ? 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed'
+                      : selectedVariant?.id === variant.id
                       ? 'bg-zinc-950 text-white border-zinc-950 shadow-md'
                       : 'bg-white text-zinc-900 border-zinc-300 hover:border-zinc-950 hover:bg-zinc-50'
                   }`}
                 >
 
-                  {variantLabel(variant, multipleColors, isEn)}
+                  <span className={variant.available ? undefined : "line-through"}>
+                    {variantLabel(variant, multipleColors, isEn)}
+                  </span>
+                  {!variant.available && (
+                    <span className="block text-[10px] font-normal no-underline">
+                      {isEn ? 'Sold out' : 'Agotado'}
+                    </span>
+                  )}
 
                 </button>
 
@@ -365,7 +375,7 @@ export default function ProductDetail({ product }: Props) {
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={!selectedVariant}
+              disabled={!selectedVariant?.available}
               className="w-full py-4 px-5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all"
             >
 
@@ -377,12 +387,12 @@ export default function ProductDetail({ product }: Props) {
 
             </button>
 
-            {!selectedVariant && (
+            {!selectedVariant?.available && (
 
               <p className="text-xs text-zinc-500 mt-3 text-center">
 
-                {product.variants.length === 0
-                  ? (isEn ? 'No variants available.' : 'Sin variantes disponibles.')
+                {!product.variants.some((variant) => variant.available)
+                  ? (isEn ? 'No stock available.' : 'Sin existencias disponibles.')
                   : (isEn ? 'Please select an option first.' : 'Selecciona una opción para continuar.')}
 
               </p>
@@ -394,8 +404,8 @@ export default function ProductDetail({ product }: Props) {
             <p className="mt-5 text-xs text-zinc-500 leading-relaxed">
 
               {isEn
-                ? 'Demo catalog. Availability is not yet verified.'
-                : 'Catálogo de prueba. Disponibilidad por confirmar.'}
+                ? 'Demo stock. Adding to cart does not reserve items.'
+                : 'Inventario de prueba. Agregar al carrito no reserva unidades.'}
 
             </p>
 
