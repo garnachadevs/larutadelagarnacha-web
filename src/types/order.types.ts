@@ -1,0 +1,21 @@
+export type OrderItemInput = { tipo: 'producto' | 'tour'; id: string; cantidad: number };
+export type OrderItem = {
+  id: string;
+  tipo: 'producto' | 'tour';
+  cantidad: number;
+  precio_unitario_centavos: number;
+  subtotal_centavos: number;
+  nombre_es: string;
+  nombre_en: string | null;
+  talla: string | null;
+  color: string | null;
+  fecha_inicio_tour: string | null;
+};
+export type ReservedOrder = {
+  id: string;
+  estado: 'reservado' | 'cancelado' | 'expirado';
+  subtotal_centavos: number;
+  fecha_expiracion: string;
+  items: OrderItem[];
+};
+export type OrderActionResult = { ok: true } | { ok: false; code: string };

@@ -9,80 +9,14 @@ import {
   Clock,
 } from "lucide-react";
 
-type TourKey =
-  | "centro-historico"
-  | "merced-jamaica"
-  | "tepito"
-  | "coyoacan"
-  | "narvarte"
-  | "ultimate-taco";
+import type { CatalogTour } from '@/types/tour.types';
 
-interface TourStop {
-  name: string;
-  specialty: string;
-}
-
-interface MotionTour {
-  id: TourKey;
-  title: string;
-  price: number;
-  hours: number;
-  description: string;
-  image: string;
-  accentColor: string;
-  stops: TourStop[];
-}
-
-const TOUR_META: Array<{
-  id: TourKey;
-  price: number;
-  hours: number;
-  image: string;
-  accentColor: string;
-}> = [
-  {
-    id: "centro-historico",
-    price: 1550,
-    hours: 4,
-    image: "/img/1.jpg",
-    accentColor: "#f97316",
-  },
-  {
-    id: "merced-jamaica",
-    price: 1550,
-    hours: 4,
-    image: "/img/4.jpg",
-    accentColor: "#ea580c",
-  },
-  {
-    id: "tepito",
-    price: 1550,
-    hours: 4,
-    image: "/img/2.jpg",
-    accentColor: "#dc2626",
-  },
-  {
-    id: "coyoacan",
-    price: 1550,
-    hours: 4,
-    image: "/img/3.jpg",
-    accentColor: "#d97706",
-  },
-  {
-    id: "narvarte",
-    price: 1550,
-    hours: 4,
-    image: "/img/5.jpg",
-    accentColor: "#f97316",
-  },
-  {
-    id: "ultimate-taco",
-    price: 1550,
-    hours: 5,
-    image: "/img/6.jpg",
-    accentColor: "#ea580c",
-  },
-];
+type TourKey = 'centro-historico' | 'merced-jamaica' | 'tepito' | 'coyoacan' | 'narvarte' | 'ultimate-taco';
+const COLORS: Record<TourKey, string> = {
+  'centro-historico': '#f97316', 'merced-jamaica': '#ea580c', tepito: '#dc2626',
+  coyoacan: '#d97706', narvarte: '#f97316', 'ultimate-taco': '#ea580c',
+};
+const SHOWCASE_ORDER = Object.keys(COLORS);
 
 function SplitText({ text, triggerKey }: { text: string; triggerKey: string }) {
   return (
@@ -111,7 +45,7 @@ function OdometerNumber({
   prefix?: string;
   suffix?: string;
 }) {
-  const formatted = value.toLocaleString(locale === "en" ? "en-US" : "es-MX");
+  const formatted = value.toLocaleString(locale === "en" ? "en-US" : "es-MX", { maximumFractionDigits: 2 });
 
   return (
     <span className="inline-flex items-baseline font-bold tabular-nums">
@@ -189,33 +123,32 @@ function MagneticButton({
   );
 }
 
-export function ToursMotionShowcase({
-  onSelectTour,
-}: {
+interface ShowcaseProps {
+  tours: CatalogTour[];
   onSelectTour?: (tourId: string) => void;
-}) {
-  const t = useTranslations("ToursMotionShowcase");
-  const locale = useLocale();
+}
 
-  const tours: MotionTour[] = TOUR_META.map((meta) => ({
-    ...meta,
-    title: t(`tours.${meta.id}.title`),
-    description: t(`tours.${meta.id}.description`),
-    stops: [
-      {
-        name: t(`tours.${meta.id}.stops.stop1Name`),
-        specialty: t(`tours.${meta.id}.stops.stop1Specialty`),
-      },
-      {
-        name: t(`tours.${meta.id}.stops.stop2Name`),
-        specialty: t(`tours.${meta.id}.stops.stop2Specialty`),
-      },
-      {
-        name: t(`tours.${meta.id}.stops.stop3Name`),
-        specialty: t(`tours.${meta.id}.stops.stop3Specialty`),
-      },
-    ],
+export function ToursMotionShowcase(props: ShowcaseProps) {
+  if (!props.tours.length) return null;
+  return <ShowcaseContent key={props.tours.map(tour => tour.id).join(',')} {...props} />;
+}
+
+function ShowcaseContent({ tours: catalog, onSelectTour }: ShowcaseProps) {
+  const t = useTranslations('ToursMotionShowcase');
+  const locale = useLocale();
+  const isEn = locale === 'en';
+  const tours = [...catalog].sort((a,b) => {
+    const order = (slug: string) => { const index = SHOWCASE_ORDER.indexOf(slug); return index < 0 ? SHOWCASE_ORDER.length : index; };
+    return order(a.slug) - order(b.slug) || a.slug.localeCompare(b.slug);
+  }).map(tour => ({
+    ...tour,
+    accentColor: COLORS[tour.slug as TourKey] ?? '#f97316',
+    stops: SHOWCASE_ORDER.includes(tour.slug) ? [1,2,3].map(i => ({
+      name: t(`tours.${tour.slug}.stops.stop${i}Name`),
+      specialty: t(`tours.${tour.slug}.stops.stop${i}Specialty`),
+    })) : [],
   }));
+  const count = tours.length;
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const targetProgressRef = useRef(0);
@@ -226,8 +159,8 @@ export function ToursMotionShowcase({
 
   const goToIndex = useCallback((index: number) => {
     const wrappedIndex =
-      ((index % TOUR_META.length) + TOUR_META.length) % TOUR_META.length;
-    const ratio = wrappedIndex / (TOUR_META.length - 1);
+      ((index % count) + count) % count;
+    const ratio = count > 1 ? wrappedIndex / (count - 1) : 0;
     isManualOverrideRef.current = true;
     targetProgressRef.current = ratio;
     setActiveIndex(wrappedIndex);
@@ -235,7 +168,7 @@ export function ToursMotionShowcase({
     setTimeout(() => {
       isManualOverrideRef.current = false;
     }, 600);
-  }, []);
+  }, [count]);
 
   useEffect(() => {
     let rafId = 0;
@@ -260,7 +193,7 @@ export function ToursMotionShowcase({
         setSmoothProgress(next);
 
         if (!isManualOverrideRef.current) {
-          const idx = Math.round(next * (TOUR_META.length - 1));
+          const idx = Math.round(next * (count - 1));
           setActiveIndex((prev) => (prev !== idx ? idx : prev));
         }
       }
@@ -278,7 +211,7 @@ export function ToursMotionShowcase({
       window.removeEventListener("resize", updateScrollTarget);
       cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [count]);
 
   const activeTour = tours[activeIndex] ?? tours[0];
   const floatIndex = smoothProgress * (tours.length - 1);
@@ -292,7 +225,7 @@ export function ToursMotionShowcase({
               {t("heading")}
             </h3>
             <p className="mt-2 mx-auto max-w-2xl text-sm text-neutral-400 sm:text-base">
-              {t("subtitle")}
+              {isEn ? 'Scroll or use the arrows to explore the routes.' : 'Desplázate o usa las flechas para explorar las rutas.'}
             </p>
           </div>
 
@@ -347,14 +280,14 @@ export function ToursMotionShowcase({
             <div className="flex flex-col justify-between rounded-3xl border border-neutral-800 bg-neutral-900/80 p-7 backdrop-blur-md sm:p-9 lg:col-span-7">
               <div>
                 <div className="flex items-center justify-end">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-800 px-3.5 py-1 text-xs text-neutral-300">
+                  {activeTour.durationMinutes !== null && <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-800 px-3.5 py-1 text-xs text-neutral-300">
                     <Clock className="h-3.5 w-3.5 text-orange-400" />
                     <OdometerNumber
-                      value={activeTour.hours}
+                      value={(activeTour.durationMinutes ?? 0) / 60}
                       locale={locale}
                       suffix={t("hoursSuffix")}
                     />
-                  </span>
+                  </span>}
                 </div>
 
                 <h4 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-5xl">
@@ -365,7 +298,7 @@ export function ToursMotionShowcase({
                   {activeTour.description}
                 </p>
 
-                <div className="mt-5 rounded-2xl border border-neutral-800 bg-neutral-950/70 p-4 sm:p-5">
+                {activeTour.stops.length > 0 && <div className="mt-5 rounded-2xl border border-neutral-800 bg-neutral-950/70 p-4 sm:p-5">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
                     {t("stopsTitle")}
                   </p>
@@ -386,27 +319,27 @@ export function ToursMotionShowcase({
                       </li>
                     ))}
                   </ul>
-                </div>
+                </div>}
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-800 pt-5">
                 <div>
                   <span className="block text-xs text-neutral-400">{t("priceLabel")}</span>
                   <div className="text-2xl text-white sm:text-3xl">
-                    <OdometerNumber
-                      value={activeTour.price}
-                      locale={locale}
-                      prefix="$"
-                      suffix="MXN"
-                    />
+                    {activeTour.priceCents === null ? (isEn ? 'No available dates' : 'Sin fechas disponibles') : (
+                      <>
+                        <span className="mr-2 text-sm text-neutral-400">{isEn ? 'From' : 'Desde'}</span>
+                        <OdometerNumber value={activeTour.priceCents / 100} locale={locale} prefix="$" suffix="MXN" />
+                      </>
+                    )}
                   </div>
                 </div>
 
                 <MagneticButton
-                  onClick={() => onSelectTour?.(activeTour.id)}
+                  onClick={() => onSelectTour?.(activeTour.slug)}
                   className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600"
                 >
-                  {t("ctaButton")}
+                  {isEn ? 'View dates' : 'Ver fechas'}
                   <ArrowUpRight className="h-4 w-4" />
                 </MagneticButton>
               </div>

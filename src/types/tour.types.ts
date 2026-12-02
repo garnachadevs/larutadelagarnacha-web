@@ -1,0 +1,23 @@
+export type TourSessionStatus = 'available' | 'sold-out' | 'not-open' | 'closed';
+
+export interface CatalogTourSession {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  priceCents: number;
+  available: number;
+  status: TourSessionStatus;
+  merchDeliveryEnabled: boolean;
+}
+
+export interface CatalogTour {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  zone: string;
+  image: string;
+  sessions: CatalogTourSession[];
+  priceCents: number | null;
+  durationMinutes: number | null;
+}

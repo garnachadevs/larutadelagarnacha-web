@@ -7,65 +7,10 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 
-interface FeaturedTour {
-  id: string;
-  slug: string;
-  image: string;
-  titleEs: string;
-  titleEn: string;
-  descEs: string;
-  descEn: string;
-  priceLabel: string;
-  ctaEs: string;
-  ctaEn: string;
-}
+import type { CatalogTour } from '@/types/tour.types';
+import { formatTourPrice } from '@/lib/tour-display';
 
-const FEATURED_TOURS: FeaturedTour[] = [
-  {
-    id: 'centro-historico',
-    slug: 'centro-historico',
-    image: '/img/1.jpg',
-    titleEs: 'Centro Histórico',
-    titleEn: 'Historic Center',
-    descEs:
-      'Tradición, historia y antojitos legendarios en el corazón de la CDMX con guías locales.',
-    descEn:
-      'Tradition, history, and legendary street bites in the heart of CDMX with local guides.',
-    priceLabel: '$1,550 MXN',
-    ctaEs: 'Reservar tour',
-    ctaEn: 'Book tour',
-  },
-  {
-    id: 'la-merced-jamaica',
-    slug: 'la-merced-jamaica',
-    image: '/img/4.jpg',
-    titleEs: 'La Merced + Jamaica',
-    titleEn: 'La Merced + Jamaica',
-    descEs:
-      'Un recorrido monumental por los mercados más grandes y sabrosos de la ciudad.',
-    descEn:
-      'A monumental walk through two of the city’s biggest and most flavorful markets.',
-    priceLabel: '$1,550 MXN',
-    ctaEs: 'Reservar tour',
-    ctaEn: 'Book tour',
-  },
-  {
-    id: 'ultimate-taco-tour',
-    slug: 'ultimate-taco-tour',
-    image: '/img/6.jpg',
-    titleEs: 'Ultimate Taco Tour',
-    titleEn: 'Ultimate Taco Tour',
-    descEs:
-      'La experiencia definitiva combinando las mejores paradas del asfalto y sabor callejero.',
-    descEn:
-      'The ultimate experience combining top street stops and bold neighborhood flavors.',
-    priceLabel: '$1,550 MXN',
-    ctaEs: 'Reservar tour',
-    ctaEn: 'Book tour',
-  },
-];
-
-export const ToursSection: React.FC = () => {
+export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?: boolean }> = ({ tours, catalogUnavailable = false }) => {
   const t = useTranslations('ToursSection');
   const locale = useLocale();
   const isEn = locale === 'en';
@@ -80,13 +25,17 @@ export const ToursSection: React.FC = () => {
           </h2>
         </div>
 
+        {tours.length === 0 && <p className="text-center text-neutral-500">{catalogUnavailable ? (isEn ? 'Routes are temporarily unavailable.' : 'Las rutas no están disponibles temporalmente.') : (isEn ? 'New routes coming soon.' : 'Próximamente nuevas rutas.')}</p>}
         {/* 3 TARJETAS MÁS LARGAS: SOLO LA DEL MEDIO CON FONDO OSCURO / COLOR */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          {FEATURED_TOURS.map((tour, index) => {
-            const isCenterCard = index === 1;
-            const title = isEn ? tour.titleEn : tour.titleEs;
-            const description = isEn ? tour.descEn : tour.descEs;
-            const ctaText = isEn ? tour.ctaEn : tour.ctaEs;
+          {tours.map((tour, index) => {
+            const isCenterCard = tour.slug === 'merced-jamaica';
+            const title = tour.title;
+            const description = tour.description;
+            const ctaText = isEn ? 'View dates' : 'Ver fechas';
+            const priceLabel = tour.priceCents === null
+              ? (isEn ? 'No available dates' : 'Sin fechas disponibles')
+              : `${isEn ? 'From' : 'Desde'} ${formatTourPrice(tour.priceCents, locale)}`;
 
             if (isCenterCard) {
               return (
@@ -113,10 +62,10 @@ export const ToursSection: React.FC = () => {
                   <div className="relative z-10 space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-block bg-orange-500 text-white text-xs font-extrabold px-3 py-1 rounded-full">
-                        {tour.priceLabel}
+                        {priceLabel}
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-orange-300">
-                        {isEn ? 'Most Popular' : 'Más pedido'}
+                        {isEn ? 'Featured' : 'Destacado'}
                       </span>
                     </div>
 
@@ -165,7 +114,7 @@ export const ToursSection: React.FC = () => {
                       className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
                     <span className="absolute top-3 right-3 bg-orange-500 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-xs">
-                      {tour.priceLabel}
+                      {priceLabel}
                     </span>
                   </div>
 

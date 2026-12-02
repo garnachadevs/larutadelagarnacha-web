@@ -9,7 +9,7 @@ import { getMessages } from 'next-intl/server';
 import Header from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { HelpChat } from '@/components/layout/HelpChat';
-import { CartDrawer } from '@/components/layout/CartDrawer';
+import { GlobalCart } from '@/components/layout/GlobalCart';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -43,7 +43,7 @@ export default async function RootLayout({
             {children}
           </main>
           
-          <CartDrawer />
+          <GlobalCart />
           <HelpChat />
           <Footer />
           

@@ -1,142 +1,69 @@
 import { create } from 'zustand';
-import { CartItem } from '@/types/home.types';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { CartItem } from '@/types/home.types';
 
 interface CartStore {
   items: CartItem[];
   isOpen: boolean;
-  reservationSecondsLeft: number | null; // 600 seg = 10 minutos
+  // Conservados por compatibilidad: el tiempo real se muestra en checkout.
+  reservationSecondsLeft: number | null;
+  tickTimer: () => void;
   selectedZoneFilter: 'Todos' | 'Xochimilco' | 'Centro' | 'Tepito';
   openCart: () => void;
   closeCart: () => void;
-  addItem: (item: Omit<CartItem, 'quantity'>) => void;
+  addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
   removeItem: (id: string, selectedSize?: string) => void;
   updateQuantity: (id: string, quantity: number, selectedSize?: string) => void;
-  tickTimer: () => void;
-  setZoneFilter: (zone: 'Todos' | 'Xochimilco' | 'Centro' | 'Tepito') => void;
+  clearCart: () => void;
+  setZoneFilter: (zone: CartStore['selectedZoneFilter']) => void;
   getCartMetrics: () => {
-    totalItems: number;
-    subtotal: number;
-    hasTour: boolean;
-    hasPhysicalProduct: boolean;
-    isBundleActive: boolean;
-    shippingCost: number;
-    finalTotal: number;
+    totalItems: number; subtotal: number; hasTour: boolean; hasPhysicalProduct: boolean;
+    isBundleActive: boolean; shippingCost: number; finalTotal: number;
   };
 }
+const maxFor = (item: Pick<CartItem, 'type'>) => item.type === 'tour' ? 7 : 10;
+const same = (item: CartItem, id: string, size?: string) => item.id === id && item.selectedSize === size;
 
-const STANDARD_SHIPPING = 149;
-
-export const useCartStore = create<CartStore>((set, get) => ({
-  items: [],
-  isOpen: false,
-  reservationSecondsLeft: null,
+export const useCartStore = create<CartStore>()(persist((set, get) => ({
+  items: [], isOpen: false, reservationSecondsLeft: null, tickTimer: () => {},
   selectedZoneFilter: 'Todos',
-
   openCart: () => set({ isOpen: true }),
   closeCart: () => set({ isOpen: false }),
-
-  setZoneFilter: (zone) => set({ selectedZoneFilter: zone }),
-
-  addItem: (newItem) =>
-    set((state) => {
-      const existingIndex = state.items.findIndex(
-        (item) => item.id === newItem.id && item.selectedSize === newItem.selectedSize
-      );
-
-      let updatedItems: CartItem[];
-      if (existingIndex > -1) {
-        updatedItems = state.items.map((item, idx) =>
-          idx === existingIndex ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      } else {
-        updatedItems = [...state.items, { ...newItem, quantity: 1 }];
-      }
-
-      const hasAnyTour = updatedItems.some((i) => i.type === 'tour');
-      const nextTimer =
-        hasAnyTour && state.reservationSecondsLeft === null
-          ? 600 // Inicia el bloqueo de 10 minutos
-          : state.reservationSecondsLeft;
-
-      return {
-        items: updatedItems,
-        isOpen: true,
-        reservationSecondsLeft: nextTimer,
-      };
-    }),
-
-  removeItem: (id, selectedSize) =>
-    set((state) => {
-      const updatedItems = state.items.filter(
-        (item) => !(item.id === id && item.selectedSize === selectedSize)
-      );
-      const stillHasTour = updatedItems.some((i) => i.type === 'tour');
-
-      return {
-        items: updatedItems,
-        reservationSecondsLeft: stillHasTour ? state.reservationSecondsLeft : null,
-      };
-    }),
-
-  updateQuantity: (id, quantity, selectedSize) =>
-    set((state) => {
-      if (quantity <= 0) {
-        const filtered = state.items.filter(
-          (item) => !(item.id === id && item.selectedSize === selectedSize)
-        );
-        const stillHasTour = filtered.some((i) => i.type === 'tour');
-        return {
-          items: filtered,
-          reservationSecondsLeft: stillHasTour ? state.reservationSecondsLeft : null,
-        };
-      }
-
-      return {
-        items: state.items.map((item) =>
-          item.id === id && item.selectedSize === selectedSize
-            ? { ...item, quantity }
-            : item
-        ),
-      };
-    }),
-
-  tickTimer: () =>
-    set((state) => {
-      if (state.reservationSecondsLeft === null) return state;
-      if (state.reservationSecondsLeft <= 1) {
-        // Si expira el tiempo, liberamos los tours del carrito
-        const onlyProducts = state.items.filter((i) => i.type !== 'tour');
-        return {
-          items: onlyProducts,
-          reservationSecondsLeft: null,
-        };
-      }
-      return { reservationSecondsLeft: state.reservationSecondsLeft - 1 };
-    }),
-
+  setZoneFilter: zone => set({ selectedZoneFilter: zone }),
+  clearCart: () => set({ items: [] }),
+  addItem: (item, quantity = 1) => set(state => {
+    if (!Number.isInteger(quantity) || quantity < 1) return state;
+    const found = state.items.find(i => same(i, item.id, item.selectedSize));
+    const total = state.items.reduce((sum, i) => sum + i.quantity, 0);
+    const increment = Math.min(quantity, maxFor(item) - (found?.quantity ?? 0), 20 - total);
+    if (increment <= 0) return { isOpen: true };
+    return {
+      items: found ? state.items.map(i => i === found ? { ...item, quantity: i.quantity + increment } : i)
+        : [...state.items, { ...item, quantity: increment }], isOpen: true,
+    };
+  }),
+  removeItem: (id, size) => set(state => ({ items: state.items.filter(i => !same(i, id, size)) })),
+  updateQuantity: (id, quantity, size) => set(state => {
+    if (!Number.isInteger(quantity)) return state;
+    const item = state.items.find(i => same(i, id, size));
+    if (!item) return state;
+    if (quantity <= 0) return { items: state.items.filter(i => i !== item) };
+    const otherTotal = state.items.reduce((sum, i) => sum + (i === item ? 0 : i.quantity), 0);
+    const next = Math.min(quantity, maxFor(item), 20 - otherTotal);
+    return { items: state.items.map(i => i === item ? { ...i, quantity: next } : i) };
+  }),
   getCartMetrics: () => {
     const { items } = get();
-    const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
-    const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const hasTour = items.some((item) => item.type === 'tour');
-    const hasPhysicalProduct = items.some((item) => item.type === 'product');
-
-    // Regla logística clave: Si lleva Tour + Producto físico, el envío es $0 (Entrega en mano en el Tour)
-    const isBundleActive = hasTour && hasPhysicalProduct;
-    const shippingCost = !hasPhysicalProduct
-      ? 0
-      : isBundleActive
-      ? 0
-      : STANDARD_SHIPPING;
-
+    const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     return {
-      totalItems,
-      subtotal,
-      hasTour,
-      hasPhysicalProduct,
-      isBundleActive,
-      shippingCost,
-      finalTotal: subtotal + shippingCost,
+      totalItems: items.reduce((sum, i) => sum + i.quantity, 0), subtotal,
+      hasTour: items.some(i => i.type === 'tour'), hasPhysicalProduct: items.some(i => i.type === 'product'),
+      // Valores de compatibilidad, no constituyen una cotización de envío ni un total de pago.
+      isBundleActive: false, shippingCost: 0, finalTotal: subtotal,
     };
   },
+}), {
+  name: 'lrg-cart-v2',
+  storage: createJSONStorage(() => sessionStorage),
+  partialize: state => ({ items: state.items }),
 }));
