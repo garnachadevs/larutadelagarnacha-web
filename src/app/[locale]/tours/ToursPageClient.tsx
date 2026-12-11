@@ -17,7 +17,6 @@ import TourDatesDialog from './TourDatesDialog';
 export default function ToursPageClient({ tours, initialRoute }: { tours: CatalogTour[]; initialRoute?: string }) {
   const t = useTranslations('ToursPage');
   const locale = useLocale();
-  const isEn = locale === 'en';
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialRoute ?? null);
   const selectedTour = tours.find(tour => tour.slug === selectedSlug);
 
@@ -50,11 +49,11 @@ export default function ToursPageClient({ tours, initialRoute }: { tours: Catalo
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-12 text-center">
             <h2 className="text-3xl font-black text-zinc-900 mb-4">{t('dailiesTitle')}</h2>
-            <p className="text-zinc-600">{isEn ? 'Explore the routes and their scheduled dates.' : 'Explora las rutas y sus fechas programadas.'}</p>
+            <p className="text-zinc-600">{t('exploreDates')}</p>
           </div>
 
-          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{isEn ? 'Test catalog. No real bookings or payments are available yet.' : 'Catálogo de pruebas. Aún no se realizan reservaciones ni pagos reales.'}</div>
-          {tours.length === 0 && <p className="text-center text-zinc-500">{isEn ? 'No routes available.' : 'No hay rutas disponibles.'}</p>}
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{t('demoCatalog')}</div>
+          {tours.length === 0 && <p className="text-center text-zinc-500">{t('noRoutes')}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {tours.map((tour, idx) => (
               <motion.article
@@ -86,14 +85,14 @@ export default function ToursPageClient({ tours, initialRoute }: { tours: Catalo
                   <div className="pt-4 border-t border-zinc-100 flex items-center justify-between">
                     <div>
                       <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">{t('allInclusive')}</p>
-                      <p className="text-lg font-black text-zinc-900">{tour.priceCents === null ? (isEn ? 'No available dates' : 'Sin fechas disponibles') : `${isEn ? 'From' : 'Desde'} ${formatTourPrice(tour.priceCents, locale)}`}</p>
+                      <p className="text-lg font-black text-zinc-900">{tour.priceCents === null ? (t('noAvailableDates')) : `${t('from')} ${formatTourPrice(tour.priceCents, locale)}`}</p>
                     </div>
                     <button
                       type="button"
                        onClick={() => setSelectedSlug(tour.slug)}
                       className="px-5 py-2.5 bg-zinc-900 hover:bg-black text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
                     >
-                      {isEn ? 'View dates' : 'Ver fechas'}
+                      {t('viewDates')}
                     </button>
                   </div>
                 </div>
@@ -137,7 +136,7 @@ export default function ToursPageClient({ tours, initialRoute }: { tours: Catalo
                 <Footprints className="w-6 h-6" />
               </div>
               <h3 className="font-black text-zinc-900 mb-2">{t('logistics.routeTitle')}</h3>
-              <p className="text-xs text-zinc-600">{isEn ? 'Group size and duration depend on the scheduled route.' : 'El tamaño del grupo y la duración dependen de la ruta programada.'}</p>
+              <p className="text-xs text-zinc-600">{t('groupNotice')}</p>
             </div>
           </div>
         </div>

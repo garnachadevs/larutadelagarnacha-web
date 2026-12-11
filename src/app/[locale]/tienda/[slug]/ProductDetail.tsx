@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import {
   ArrowLeft,
@@ -32,6 +32,7 @@ interface Props {
 export default function ProductDetail({ product }: Props) {
   const locale = useLocale();
   const isEn = locale === 'en';
+  const t = useTranslations('ProductDetail');
 
   // ==========================================
   // ESTADOS Y CONFIGURACIÓN
@@ -128,9 +129,7 @@ export default function ProductDetail({ product }: Props) {
           >
             <ArrowLeft className="w-4 h-4" />
 
-            {isEn
-              ? 'Back to store'
-              : 'Volver a la tienda'}
+            {t('back')}
           </Link>
 
         </div>
@@ -162,9 +161,7 @@ export default function ProductDetail({ product }: Props) {
                   type="button"
                   onClick={() => openImage(index)}
                   aria-label={`${
-                    isEn
-                      ? 'Enlarge image'
-                      : 'Ampliar imagen'
+                    t('enlarge')
                   } ${index + 1}`}
                   className={`relative w-full shrink-0 snap-center overflow-hidden bg-zinc-100 rounded-xl group cursor-zoom-in ${
                     hasGallery
@@ -205,23 +202,13 @@ export default function ProductDetail({ product }: Props) {
 
               <p className="text-xs text-zinc-500">
 
-                {isEn
-                  ? 'Click an image to enlarge'
-                  : 'Pulsa una imagen para ampliarla'}
+                {t('imageHint')}
 
               </p>
 
               <p className="text-xs font-medium text-zinc-500">
 
-                {images.length}{' '}
-
-                {isEn
-                  ? images.length === 1
-                    ? 'image'
-                    : 'images'
-                  : images.length === 1
-                    ? 'imagen'
-                    : 'imágenes'}
+                {t('imageCount', { count: images.length })}
 
               </p>
 
@@ -253,9 +240,7 @@ export default function ProductDetail({ product }: Props) {
 
             <p className="text-sm text-zinc-500 mb-6">
 
-              {isEn
-                ? 'Oversized T-shirt'
-                : 'Playera de corte oversize'}
+              {t('oversized')}
 
             </p>
 
@@ -293,14 +278,14 @@ export default function ProductDetail({ product }: Props) {
 
               <p className="text-sm font-semibold mb-4">
 
-                {colorText ? `Color: ${colorText}` : (isEn ? 'No color available' : 'Sin color disponible')}
+                {colorText ? `Color: ${colorText}` : (t('noColor'))}
 
               </p>
 
               {colors.length === 1 && colors[0] === 'negro' && (
                 <div
                   role="img"
-                  aria-label={isEn ? 'Black' : 'Negro'}
+                  aria-label={t('black')}
                   className="w-10 h-10 rounded-full bg-zinc-950 ring-2 ring-orange-500 ring-offset-2"
                 />
               )}
@@ -316,8 +301,8 @@ export default function ProductDetail({ product }: Props) {
               <p className="text-sm font-bold">
 
                 {multipleColors
-                  ? (isEn ? 'Select size and color' : 'Selecciona talla y color')
-                  : (isEn ? 'Select your size' : 'Selecciona tu talla')}
+                  ? (t('selectSizeColor'))
+                  : (t('selectSize'))}
 
               </p>
 
@@ -326,9 +311,7 @@ export default function ProductDetail({ product }: Props) {
                 className="text-xs text-orange-600 underline underline-offset-4 hover:text-orange-700"
               >
 
-                {isEn
-                  ? 'Size guide'
-                  : 'Guía de tallas'}
+                {t('sizeGuide')}
 
               </a>
 
@@ -358,7 +341,7 @@ export default function ProductDetail({ product }: Props) {
                   </span>
                   {!variant.available && (
                     <span className="block text-[10px] font-normal no-underline">
-                      {isEn ? 'Sold out' : 'Agotado'}
+                      {t('soldOut')}
                     </span>
                   )}
 
@@ -381,9 +364,7 @@ export default function ProductDetail({ product }: Props) {
 
               <ShoppingBag className="w-5 h-5" />
 
-              {isEn
-                ? 'Add to cart'
-                : 'Agregar al carrito'}
+              {t('addToCart')}
 
             </button>
 
@@ -392,8 +373,8 @@ export default function ProductDetail({ product }: Props) {
               <p className="text-xs text-zinc-500 mt-3 text-center">
 
                 {!product.variants.some((variant) => variant.available)
-                  ? (isEn ? 'No stock available.' : 'Sin existencias disponibles.')
-                  : (isEn ? 'Please select an option first.' : 'Selecciona una opción para continuar.')}
+                  ? (t('noStock'))
+                  : (t('selectOption'))}
 
               </p>
 
@@ -403,9 +384,7 @@ export default function ProductDetail({ product }: Props) {
 
             <p className="mt-5 text-xs text-zinc-500 leading-relaxed">
 
-              {isEn
-                ? 'Demo stock. Adding to cart does not reserve items.'
-                : 'Inventario de prueba. Agregar al carrito no reserva unidades.'}
+              {t('demoStock')}
 
             </p>
 
@@ -424,9 +403,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <summary className="flex items-center justify-between font-bold text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
 
-                  {isEn
-                    ? 'Description'
-                    : 'Descripción'}
+                  {t('description')}
 
                   <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
 
@@ -451,9 +428,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <summary className="flex items-center justify-between font-bold text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
 
-                  {isEn
-                    ? 'Size guide'
-                    : 'Guía de tallas'}
+                  {t('sizeGuide')}
 
                   <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
 
@@ -463,9 +438,7 @@ export default function ProductDetail({ product }: Props) {
 
                   <p className="text-sm text-zinc-600 leading-relaxed">
 
-                    {isEn
-                      ? 'Official product measurements coming soon.'
-                      : 'Las medidas oficiales del producto estarán disponibles próximamente.'}
+                    {t('measurements')}
 
                   </p>
 
@@ -479,9 +452,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <summary className="flex items-center justify-between font-bold text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
 
-                  {isEn
-                    ? 'Materials and care'
-                    : 'Materiales y cuidados'}
+                  {t('materials')}
 
                   <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
 
@@ -489,9 +460,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <p className="mt-4 text-sm text-zinc-600 leading-relaxed">
 
-                  {isEn
-                    ? 'Material specifications and care instructions coming soon.'
-                    : 'Las especificaciones de materiales y recomendaciones de lavado estarán disponibles próximamente.'}
+                  {t('materialsPending')}
 
                 </p>
 
@@ -503,9 +472,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <summary className="flex items-center justify-between font-bold text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
 
-                  {isEn
-                    ? 'Shipping and returns'
-                    : 'Envíos y devoluciones'}
+                  {t('shipping')}
 
                   <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
 
@@ -513,9 +480,7 @@ export default function ProductDetail({ product }: Props) {
 
                 <p className="mt-4 text-sm text-zinc-600 leading-relaxed">
 
-                  {isEn
-                    ? 'Shipping and return conditions are pending.'
-                    : 'Las condiciones de envío y devolución están por confirmar.'}
+                  {t('shippingPending')}
 
                 </p>
 
@@ -535,7 +500,7 @@ export default function ProductDetail({ product }: Props) {
 
       <dialog
         ref={dialogRef}
-        aria-label={isEn ? 'Product gallery' : 'Galería del producto'}
+        aria-label={t('gallery')}
         onKeyDown={(event) => {
           if (event.key === 'ArrowRight') nextImage();
           if (event.key === 'ArrowLeft') prevImage();
@@ -550,7 +515,7 @@ export default function ProductDetail({ product }: Props) {
           <button
             type="button"
             onClick={closeImage}
-            aria-label={isEn ? 'Close' : 'Cerrar'}
+            aria-label={t('close')}
             className="absolute top-4 right-4 z-20 p-3 bg-white rounded-full shadow-lg hover:bg-zinc-200 transition-colors"
           >
 
@@ -577,7 +542,7 @@ export default function ProductDetail({ product }: Props) {
               <button
                 type="button"
                 onClick={prevImage}
-                aria-label={isEn ? 'Previous image' : 'Imagen anterior'}
+                aria-label={t('prevImage')}
                 className="absolute top-1/2 left-3 -translate-y-1/2 z-20 p-3 bg-white rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-colors"
               >
 
@@ -588,7 +553,7 @@ export default function ProductDetail({ product }: Props) {
               <button
                 type="button"
                 onClick={nextImage}
-                aria-label={isEn ? 'Next image' : 'Siguiente imagen'}
+                aria-label={t('nextImage')}
                 className="absolute top-1/2 right-3 -translate-y-1/2 z-20 p-3 bg-white rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-colors"
               >
 

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ShoppingBag, Star, ShieldCheck, ArrowRight } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { CatalogProduct } from '@/types/catalog.types';
 import {
@@ -24,6 +24,7 @@ interface Props {
 export default function StoreCatalog({ products }: Props) {
   const locale = useLocale();
   const isEn = locale === 'en';
+  const t = useTranslations('Store');
 
   const addItem = useCartStore((state) => state.addItem);
 
@@ -74,7 +75,7 @@ export default function StoreCatalog({ products }: Props) {
               <ShoppingBag className="w-3.5 h-3.5" />
 
               <span>
-                {isEn ? 'Official Store' : 'Tienda Oficial'}
+                {t('official')}
               </span>
 
             </div>
@@ -96,9 +97,7 @@ export default function StoreCatalog({ products }: Props) {
               transition={{ delay: 0.1 }}
               className="text-lg text-zinc-600 leading-relaxed max-w-2xl"
             >
-              {isEn
-                ? 'Oversized fit, heavyweight cotton and prints inspired by your favorite tacos. Wear your neighborhood pride.'
-                : 'Corte oversize, 100% algodón de alto gramaje y estampados resistentes a la grasa de tus tacos favoritos. Vístete de barrio.'}
+              {t('description')}
             </motion.p>
 
           </div>
@@ -115,13 +114,11 @@ export default function StoreCatalog({ products }: Props) {
             <div>
 
               <p className="text-sm font-black text-zinc-900">
-                {isEn ? 'Premium Quality' : 'Calidad Premium'}
+                {t('premium')}
               </p>
 
               <p className="text-xs text-zinc-500">
-                {isEn
-                  ? 'Shipping across Mexico'
-                  : 'Envíos a todo México'}
+                {t('shipping')}
               </p>
 
             </div>
@@ -143,23 +140,22 @@ export default function StoreCatalog({ products }: Props) {
           <div className="mb-8 flex items-center justify-between">
 
             <h2 className="text-2xl font-black text-zinc-900">
-              {isEn ? 'Our collection' : 'Nuestra colección'}
+              {t('collection')}
             </h2>
 
             <span className="text-sm text-zinc-500">
-              {products.length}{' '}
-              {isEn ? 'products' : 'productos'}
+              {t('productCount', { count: products.length })}
             </span>
 
           </div>
 
           <p className="mb-6 text-xs text-zinc-500">
-            {isEn ? 'Demo stock. Adding to cart does not reserve items.' : 'Inventario de prueba. Agregar al carrito no reserva unidades.'}
+            {t('demoStock')}
           </p>
 
           {products.length === 0 && (
             <p className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-zinc-600">
-              {isEn ? 'No published products yet.' : 'Todavía no hay productos publicados.'}
+              {t('empty')}
             </p>
           )}
 
@@ -292,8 +288,8 @@ export default function StoreCatalog({ products }: Props) {
                         <span className="text-xs font-bold text-zinc-700">
 
                           {multipleColors
-                            ? (isEn ? 'Size and color:' : 'Talla y color:')
-                            : (isEn ? 'Select your size:' : 'Selecciona tu talla:')}
+                            ? (t('sizeColor'))
+                            : (t('selectSize'))}
 
                         </span>
 
@@ -301,9 +297,7 @@ export default function StoreCatalog({ products }: Props) {
                           href={productUrl}
                           className="text-[10px] font-bold text-orange-600 underline underline-offset-2"
                         >
-                          {isEn
-                            ? 'Size information'
-                            : 'Información de tallas'}
+                          {t('sizeInfo')}
                         </Link>
 
                       </div>
@@ -333,7 +327,7 @@ export default function StoreCatalog({ products }: Props) {
                             </span>
                             {!variant.available && (
                               <span className="block text-[10px] font-normal no-underline">
-                                {isEn ? 'Sold out' : 'Agotado'}
+                                {t('soldOut')}
                               </span>
                             )}
                           </button>
@@ -355,9 +349,7 @@ export default function StoreCatalog({ products }: Props) {
 
                       <ShoppingBag className="w-5 h-5" />
 
-                      {isEn
-                        ? 'Add to cart'
-                        : 'Agregar al carrito'}
+                      {t('addToCart')}
 
                     </button>
 
@@ -366,8 +358,8 @@ export default function StoreCatalog({ products }: Props) {
                       <p className="text-center text-[11px] text-zinc-500 mt-2">
 
                         {!product.variants.some((variant) => variant.available)
-                          ? (isEn ? 'No stock available' : 'Sin existencias disponibles')
-                          : (isEn ? 'Select an option to continue' : 'Selecciona una opción para continuar')}
+                          ? (t('noStock'))
+                          : (t('selectOption'))}
 
                       </p>
 
@@ -380,7 +372,7 @@ export default function StoreCatalog({ products }: Props) {
                       className="mt-3 w-full py-3 rounded-xl border border-zinc-200 hover:border-zinc-900 hover:bg-zinc-50 text-sm font-bold text-zinc-900 flex items-center justify-center gap-2 transition-all"
                     >
 
-                      {isEn ? 'View product' : 'Ver producto'}
+                      {t('viewProduct')}
 
                       <ArrowRight className="w-4 h-4" />
 

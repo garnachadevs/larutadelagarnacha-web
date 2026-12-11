@@ -1,6 +1,7 @@
 'use client';
 
 import Script from 'next/script';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 
@@ -30,25 +31,28 @@ interface Props {
   children: ReactNode;
   submitContent: ReactNode;
   buttonClass: string;
-  isEn: boolean;
   requiresCaptcha?: boolean;
   className?: string;
 }
 
-function SubmitButton({ disabled, className, children, isEn }: {
-  disabled: boolean; className: string; children: ReactNode; isEn: boolean;
+function SubmitButton({ disabled, className, children }: {
+  disabled: boolean; className: string; children: ReactNode;
 }) {
+  const t = useTranslations('Auth');
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={disabled || pending}
       className={`${className} disabled:opacity-50 disabled:cursor-not-allowed`}>
-      {pending ? (isEn ? 'Processing…' : 'Procesando…') : children}
+      {pending ? (t('processing')) : children}
     </button>
   );
 }
 
-export default function AuthForm({ action, children, submitContent, buttonClass, isEn,
+export default function AuthForm({ action, children, submitContent, buttonClass,
   requiresCaptcha = true, className = 'space-y-5' }: Props) {
+  const t = useTranslations('Auth');
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
@@ -109,26 +113,26 @@ export default function AuthForm({ action, children, submitContent, buttonClass,
               <div ref={container} className="w-full min-w-0" />
               {failed ? (
                 <div role="alert" className="text-xs text-red-700">
-                  {isEn ? 'Security verification failed.' : 'No se pudo completar la verificación de seguridad.'}{' '}
+                  {t('captcha.failed')}{' '}
                   <button type="button" className="font-semibold underline" onClick={() => {
                     if (widget.current !== null) resetCaptcha(); else window.location.reload();
-                  }}>{isEn ? 'Retry' : 'Reintentar'}</button>
+                  }}>{t('retry')}</button>
                 </div>
               ) : (
                 <p aria-live="polite" className="text-xs text-zinc-500">
-                  {token ? (isEn ? 'Security verification complete.' : 'Verificación de seguridad completada.') :
-                    (isEn ? 'Complete the security verification to continue.' : 'Completa la verificación de seguridad para continuar.')}
+                  {token ? (t('captcha.complete')) :
+                    (t('captcha.instructions'))}
                 </p>
               )}
             </>
           ) : (
             <p role="alert" className="text-xs text-red-700">
-              {isEn ? 'Security verification is unavailable.' : 'La verificación de seguridad no está disponible.'}
+              {t('captcha.unavailable')}
             </p>
           )}
         </div>
       )}
-      <SubmitButton disabled={requiresCaptcha && !token} className={buttonClass} isEn={isEn}>
+      <SubmitButton disabled={requiresCaptcha && !token} className={buttonClass}>
         {submitContent}
       </SubmitButton>
     </form>

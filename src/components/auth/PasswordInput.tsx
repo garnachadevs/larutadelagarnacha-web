@@ -1,17 +1,17 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { useState, type ComponentPropsWithoutRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-type Props = Omit<ComponentPropsWithoutRef<'input'>, 'type'> & {
-  isEn: boolean;
-};
+type Props = Omit<ComponentPropsWithoutRef<'input'>, 'type'>;
 
-export default function PasswordInput({ isEn, className = '', ...props }: Props) {
+export default function PasswordInput({ className = '', ...props }: Props) {
+  const t = useTranslations('Auth');
   const [visible, setVisible] = useState(false);
   const label = visible
-    ? (isEn ? 'Hide password' : 'Ocultar contraseña')
-    : (isEn ? 'Show password' : 'Mostrar contraseña');
+    ? (t('hidePassword'))
+    : (t('showPassword'));
 
   return (
     <div className="relative">
