@@ -14,6 +14,8 @@ export interface CatalogTour {
   id: string;
   slug: string;
   title: string;
+  titleEs: string;
+  titleEn: string;
   description: string;
   zone: string;
   image: string;

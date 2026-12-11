@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { formatTourDate } from '@/lib/tour-display';
-import { colorLabel } from '@/lib/catalog-display';
+import { colorLabel, sizeLabel } from '@/lib/catalog-display';
 import type { OrderHistory } from '@/lib/order-history';
 
 export default async function OrderHistoryList({ history, locale, compact = false }: {
@@ -10,6 +10,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
   compact?: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: 'Orders' });
+  const labels = await getTranslations({ locale, namespace: 'CatalogLabels' });
   const money = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code' });
   if (history.loadError) return <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-800">{t('loadError')}</p>;
   if (!history.orders.length) return <p className="rounded-2xl bg-neutral-50 p-5 text-sm text-neutral-600">{t('empty')}</p>;
@@ -35,7 +36,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
               <div className="min-w-0">
                 <p className="font-semibold text-neutral-800 break-words">{locale === 'en' ? item.nombre_en || item.nombre_es : item.nombre_es}</p>
                 <p className="text-xs text-neutral-500">{t(item.tipo === 'tour' ? 'people' : 'units', { count: item.cantidad })} · {money.format(item.precio_unitario_centavos / 100)}</p>
-                {item.talla && <p className="text-xs text-neutral-500">{t('size', { size: item.talla === 'unica' ? t('oneSize') : item.talla })}{item.color ? ` · ${colorLabel(item.color, locale === 'en')}` : ''}</p>}
+                {item.talla && <p className="text-xs text-neutral-500">{t('size', { size: sizeLabel(item.talla, labels) })}{item.color ? ` · ${colorLabel(item.color, labels)}` : ''}</p>}
                 {item.fecha_inicio_tour && <p className="text-xs text-neutral-500">{formatTourDate(item.fecha_inicio_tour, locale)}</p>}
               </div>
               <span className="font-semibold text-neutral-900">{money.format(item.subtotal_centavos / 100)}</span>

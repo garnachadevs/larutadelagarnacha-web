@@ -232,7 +232,10 @@
     "subtitle": "Experience Mexico City one bite at a time with our guided neighborhood food tours.",
     "priceLabel": "Per person",
     "bookButton": "Book tour",
-    "mostPopular": "Most Popular"
+    "mostPopular": "Most Popular",
+    "unavailable": "Routes are temporarily unavailable.",
+    "comingSoon": "New routes coming soon.",
+    "featured": "Featured"
   },
   "ToursMotionShowcase": {
     "heading": "Explore the routes step by step",
@@ -317,7 +320,8 @@
           "stop3Specialty": "Traditional street dessert"
         }
       }
-    }
+    },
+    "exploreHint": "Scroll or use the arrows to explore the routes."
   },
   "AccountPage": {
     "sidebarTitle": "My Profile",
@@ -439,7 +443,8 @@
     "increase": "Increase quantity",
     "estimatedSubtotal": "Estimated subtotal",
     "shippingPending": "Shipping and tour pickup are not yet quoted.",
-    "review": "Review reservation"
+    "review": "Review reservation",
+    "legacyNotice": "Some items were added before the language update. To update their names and dates, remove and add them again."
   },
   "TourDates": {
     "available": "Available",
@@ -625,5 +630,21 @@
     "page": "Page {page}",
     "previous": "Previous",
     "next": "Next"
+  },
+  "CatalogLabels": {
+    "colors": {
+      "negro": "Black",
+      "blanco": "White",
+      "gris": "Gray",
+      "rojo": "Red",
+      "azul": "Blue",
+      "verde": "Green",
+      "amarillo": "Yellow",
+      "sin_color": "No color"
+    },
+    "oneSize": "One size",
+    "from": "From",
+    "color": "Color",
+    "oversize": "Oversized"
   }
 }

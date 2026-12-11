@@ -25,6 +25,7 @@ export default function StoreCatalog({ products }: Props) {
   const locale = useLocale();
   const isEn = locale === 'en';
   const t = useTranslations('Store');
+  const labels = useTranslations('CatalogLabels');
 
   const addItem = useCartStore((state) => state.addItem);
 
@@ -50,7 +51,10 @@ export default function StoreCatalog({ products }: Props) {
     addItem({
       id: variant.id,
       type: 'product',
-      title: `${product.title} · ${colorLabel(variant.color, isEn)}`,
+      title: `${product.title} · ${colorLabel(variant.color, labels)}`,
+      titleEs: product.titleEs,
+      titleEn: product.titleEn,
+      color: variant.color,
       price: variant.priceCents / 100,
       image: product.image ?? PRODUCT_PLACEHOLDER,
       selectedSize: variant.size,
@@ -169,8 +173,8 @@ export default function StoreCatalog({ products }: Props) {
               const colors = [...new Set(product.variants.map((variant) => variant.color))];
               const multipleColors = colors.length > 1;
               const colorText = selectedVariant
-                ? colorLabel(selectedVariant.color, isEn)
-                : colors.map((color) => colorLabel(color, isEn)).join(' / ');
+                ? colorLabel(selectedVariant.color, labels)
+                : colors.map((color) => colorLabel(color, labels)).join(' / ');
 
               const productUrl =
                 `/${locale}/tienda/${product.slug}`;
@@ -241,7 +245,7 @@ export default function StoreCatalog({ products }: Props) {
 
                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">
 
-                          {colorText ? `Color: ${colorText} • Oversize` : 'Oversize'}
+                          {colorText ? `${labels('color')}: ${colorText} • ${labels('oversize')}` : labels('oversize')}
 
                         </p>
 
@@ -259,7 +263,7 @@ export default function StoreCatalog({ products }: Props) {
 
                       <p className="text-2xl font-black text-zinc-900 shrink-0">
 
-                        {priceLabel(product, selectedVariant, locale)}
+                        {priceLabel(product, selectedVariant, locale, labels)}
 
                         <span className="block text-xs text-zinc-500 font-bold">
                           MXN
@@ -323,7 +327,7 @@ export default function StoreCatalog({ products }: Props) {
                             }`}
                           >
                             <span className={variant.available ? undefined : "line-through"}>
-                              {variantLabel(variant, multipleColors, isEn)}
+                              {variantLabel(variant, multipleColors, labels)}
                             </span>
                             {!variant.available && (
                               <span className="block text-[10px] font-normal no-underline">

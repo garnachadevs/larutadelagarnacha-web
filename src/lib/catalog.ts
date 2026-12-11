@@ -100,6 +100,8 @@ function mapProduct(
     id: row.id,
     slug: row.slug,
     title: isEn ? row.nombre_en || row.nombre_es : row.nombre_es,
+    titleEs: row.nombre_es,
+    titleEn: row.nombre_en || row.nombre_es,
     price,
     image: images[0] ?? null,
     gallery: images.slice(1),

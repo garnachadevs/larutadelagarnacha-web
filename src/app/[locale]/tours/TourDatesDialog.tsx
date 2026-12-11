@@ -51,8 +51,8 @@ export default function TourDatesDialog({ tour, locale, onClose }: { tour: Catal
       )}
       <p className="mt-5 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{t('notice')}</p>
       {selected && <button type="button" onClick={() => {
-        addItem({ id: selected.id, type: 'tour', title: tour.title, price: selected.priceCents / 100,
-          image: tour.image, tourDate: formatTourDate(selected.startsAt, locale) }, quantity);
+        addItem({ id: selected.id, type: 'tour', title: tour.title, titleEs: tour.titleEs, titleEn: tour.titleEn, price: selected.priceCents / 100,
+          image: tour.image, tourStartsAt: selected.startsAt, tourDate: formatTourDate(selected.startsAt, locale) }, quantity);
         onClose();
       }} className="mt-4 w-full rounded-xl bg-orange-500 py-3 font-bold text-white">{t('addToCart')}</button>}
       <button type="button" onClick={onClose} className="mt-3 w-full rounded-xl bg-zinc-900 py-3 font-bold text-white">{t('back')}</button>

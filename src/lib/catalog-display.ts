@@ -1,60 +1,30 @@
 import type { CatalogProduct, ProductVariant } from '@/types/catalog.types';
 
 export const PRODUCT_PLACEHOLDER = '/brand/product-placeholder.svg';
+export type CatalogLabel = (key: string) => string;
 
-export function colorLabel(color: string, isEn: boolean): string {
-  const labels: Record<string, [string, string]> = {
-    negro: ['Negro', 'Black'],
-    blanco: ['Blanco', 'White'],
-    gris: ['Gris', 'Gray'],
-    rojo: ['Rojo', 'Red'],
-    azul: ['Azul', 'Blue'],
-    verde: ['Verde', 'Green'],
-    amarillo: ['Amarillo', 'Yellow'],
-    sin_color: ['Sin color', 'No color'],
-  };
+const COLORS = new Set(['negro', 'blanco', 'gris', 'rojo', 'azul', 'verde', 'amarillo', 'sin_color']);
 
-  return labels[color]?.[isEn ? 1 : 0] ?? color;
+export function colorLabel(color: string, t: CatalogLabel): string {
+  return COLORS.has(color) ? t(`colors.${color}`) : color;
 }
 
-export function variantLabel(
-  variant: ProductVariant,
-  multipleColors: boolean,
-  isEn: boolean
-): string {
-  const size = variant.size === 'unica'
-    ? (isEn ? 'One size' : 'Única')
-    : variant.size;
-
-  return multipleColors
-    ? `${size} · ${colorLabel(variant.color, isEn)}`
-    : size;
+export function sizeLabel(size: string, t: CatalogLabel): string {
+  return size === 'unica' ? t('oneSize') : size;
 }
 
-export function priceLabel(
-  product: CatalogProduct,
-  selected: ProductVariant | undefined,
-  locale: string
-): string {
-  const isEn = locale === 'en';
-  const cents = selected?.priceCents;
-  const price = cents !== undefined ? cents / 100 : product.price;
+export function variantLabel(variant: ProductVariant, multipleColors: boolean, t: CatalogLabel): string {
+  const size = sizeLabel(variant.size, t);
+  return multipleColors ? `${size} · ${colorLabel(variant.color, t)}` : size;
+}
 
+export function priceLabel(product: CatalogProduct, selected: ProductVariant | undefined, locale: string, t: CatalogLabel): string {
+  const price = selected ? selected.priceCents / 100 : product.price;
   if (price === null) return '—';
-
-  const formatted = new Intl.NumberFormat(isEn ? 'en-US' : 'es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+  const formatted = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-MX', {
+    style: 'currency', currency: 'MXN', currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 0, maximumFractionDigits: 2,
   }).format(price);
-
-  const multiplePrices = new Set(
-    product.variants.map((variant) => variant.priceCents)
-  ).size > 1;
-
-  return !selected && multiplePrices
-    ? `${isEn ? 'From' : 'Desde'} ${formatted}`
-    : formatted;
+  const multiplePrices = new Set(product.variants.map(variant => variant.priceCents)).size > 1;
+  return !selected && multiplePrices ? `${t('from')} ${formatted}` : formatted;
 }

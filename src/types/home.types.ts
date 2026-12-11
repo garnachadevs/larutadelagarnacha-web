@@ -71,5 +71,10 @@ export interface CartItem {
   quantity: number;
   image: string;
   selectedSize?: string;
-  tourDate?: string;
+  // Los campos opcionales conservan la compatibilidad con carritos anteriores.
+  titleEs?: string;
+  titleEn?: string;
+  color?: string;
+  tourStartsAt?: string;
+  tourDate?: string; // Fecha localizada de carritos anteriores.
 }

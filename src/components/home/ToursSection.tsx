@@ -13,7 +13,7 @@ import { formatTourPrice } from '@/lib/tour-display';
 export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?: boolean }> = ({ tours, catalogUnavailable = false }) => {
   const t = useTranslations('ToursSection');
   const locale = useLocale();
-  const isEn = locale === 'en';
+  const toursT = useTranslations('ToursPage');
 
   return (
     <section className="py-20 bg-white text-neutral-900">
@@ -25,17 +25,17 @@ export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?:
           </h2>
         </div>
 
-        {tours.length === 0 && <p className="text-center text-neutral-500">{catalogUnavailable ? (isEn ? 'Routes are temporarily unavailable.' : 'Las rutas no están disponibles temporalmente.') : (isEn ? 'New routes coming soon.' : 'Próximamente nuevas rutas.')}</p>}
+        {tours.length === 0 && <p className="text-center text-neutral-500">{catalogUnavailable ? t('unavailable') : t('comingSoon')}</p>}
         {/* 3 TARJETAS MÁS LARGAS: SOLO LA DEL MEDIO CON FONDO OSCURO / COLOR */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {tours.map((tour, index) => {
             const isCenterCard = tour.slug === 'merced-jamaica';
             const title = tour.title;
             const description = tour.description;
-            const ctaText = isEn ? 'View dates' : 'Ver fechas';
+            const ctaText = toursT('viewDates');
             const priceLabel = tour.priceCents === null
-              ? (isEn ? 'No available dates' : 'Sin fechas disponibles')
-              : `${isEn ? 'From' : 'Desde'} ${formatTourPrice(tour.priceCents, locale)}`;
+              ? toursT('noAvailableDates')
+              : `${toursT('from')} ${formatTourPrice(tour.priceCents, locale)}`;
 
             if (isCenterCard) {
               return (
@@ -65,7 +65,7 @@ export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?:
                         {priceLabel}
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-orange-300">
-                        {isEn ? 'Featured' : 'Destacado'}
+                        {t('featured')}
                       </span>
                     </div>
 
@@ -79,7 +79,7 @@ export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?:
 
                     <div className="pt-3 flex items-center justify-between">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
-                        {isEn ? 'Per person' : 'Por persona'}
+                        {t('priceLabel')}
                       </span>
 
                       <Link
@@ -130,7 +130,7 @@ export const ToursSection: React.FC<{ tours: CatalogTour[]; catalogUnavailable?:
 
                 <div className="px-1 pt-5 mt-6 border-t border-neutral-100 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                    {isEn ? 'Per person' : 'Por persona'}
+                    {t('priceLabel')}
                   </span>
 
                   <Link

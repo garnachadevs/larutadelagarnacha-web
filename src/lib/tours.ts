@@ -51,6 +51,7 @@ export async function getTours(locale: string): Promise<CatalogTour[]> {
     const next = available[0] ?? sessions[0];
     return {
       id: row.id, slug: row.slug, title: (isEn ? row.nombre_en : row.nombre_es) || row.nombre_es,
+      titleEs: row.nombre_es, titleEn: row.nombre_en || row.nombre_es,
       description: (isEn ? row.descripcion_en : row.descripcion_es) || row.descripcion_es || '',
       zone: row.zona, image: row.imagen_url || '/brand/product-placeholder.svg', sessions,
       priceCents: available.length ? Math.min(...available.map(s => s.priceCents)) : null,

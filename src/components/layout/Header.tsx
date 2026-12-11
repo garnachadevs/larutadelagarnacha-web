@@ -20,6 +20,7 @@ export default function Header() {
   const [isHidden, setIsHidden] = useState(false);
 
   const t = useTranslations('Header');
+  const cartT = useTranslations('Cart');
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -175,7 +176,7 @@ export default function Header() {
           <button
             type="button"
             onClick={openCart}
-            aria-label={locale === 'en' ? 'Open cart' : 'Abrir carrito'}
+            aria-label={cartT('open')}
             className="relative shrink-0 ml-3 p-2 text-zinc-900 hover:text-white transition-colors"
           >
             <ShoppingBag className="w-5 h-5" />

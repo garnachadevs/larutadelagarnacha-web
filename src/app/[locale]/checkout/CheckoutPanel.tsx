@@ -7,6 +7,8 @@ import DemoPayment from './DemoPayment';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/useCartStore';
 import { reserveOrder, cancelOrder } from '@/app/actions/orders';
+import { cartItemTitle, cartItemDate, hasLegacyCartItem } from '@/lib/cart-display';
+import { sizeLabel } from '@/lib/catalog-display';
 import { formatTourDate, formatTourPrice } from '@/lib/tour-display';
 import type { ReservedOrder, OrderItemInput } from '@/types/order.types';
 
@@ -32,6 +34,8 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
 }) {
   const isEn = locale === 'en';
   const t = useTranslations('Checkout');
+  const labels = useTranslations('CatalogLabels');
+  const cartT = useTranslations('Cart');
   const router = useRouter();
   const items = useCartStore(s => s.items);
   const openCart = useCartStore(s => s.openCart);
@@ -94,7 +98,7 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
         <p className="text-xs text-zinc-500">{t('expires')}: {formatTourDate(order.fecha_expiracion, locale)}</p>
         {order.items.map(i => <div key={i.id} className="flex justify-between gap-3 border-b border-zinc-100 py-3">
           <div><p className="font-semibold">{(isEn ? i.nombre_en : i.nombre_es) || i.nombre_es}</p>
-            <p className="text-xs text-zinc-500">{i.cantidad} × {money(i.precio_unitario_centavos)} {i.talla ? `· ${i.talla}` : ''}</p>
+            <p className="text-xs text-zinc-500">{i.cantidad} × {money(i.precio_unitario_centavos)} {i.talla ? `· ${sizeLabel(i.talla, labels)}` : ''}</p>
             {i.fecha_inicio_tour && <p className="text-xs text-zinc-500">{formatTourDate(i.fecha_inicio_tour, locale)}</p>}
           </div><span className="font-bold">{money(i.subtotal_centavos)}</span>
         </div>)}
@@ -107,7 +111,8 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
       <div className="mt-6 space-y-4 rounded-3xl border border-zinc-200 p-6 shadow-sm">
         <h2 className="text-xl font-black">{t('cartTitle')}</h2>
         {!items.length && <p className="text-zinc-500">{t('cartEmpty')}</p>}
-        {items.map(i => <div key={`${i.type}:${i.id}:${i.selectedSize ?? ''}`} className="flex justify-between gap-3 border-b border-zinc-100 py-3"><div><p className="font-semibold">{i.title}</p><p className="text-xs text-zinc-500">{i.quantity} × {money(Math.round(i.price * 100))} {i.selectedSize ? `· ${i.selectedSize}` : ''}</p>{i.tourDate && <p className="text-xs text-zinc-500">{i.tourDate}</p>}</div><span className="font-bold">{money(Math.round(i.price * 100) * i.quantity)}</span></div>)}
+        {items.some(hasLegacyCartItem) && <p className="text-xs text-amber-800">{cartT('legacyNotice')}</p>}
+        {items.map(i => <div key={`${i.type}:${i.id}:${i.selectedSize ?? ''}`} className="flex justify-between gap-3 border-b border-zinc-100 py-3"><div><p className="font-semibold">{cartItemTitle(i, locale, labels)}</p><p className="text-xs text-zinc-500">{i.quantity} × {money(Math.round(i.price * 100))} {i.selectedSize ? `· ${sizeLabel(i.selectedSize, labels)}` : ''}</p>{cartItemDate(i, locale) && <p className="text-xs text-zinc-500">{cartItemDate(i, locale)}</p>}</div><span className="font-bold">{money(Math.round(i.price * 100) * i.quantity)}</span></div>)}
         <div className="flex justify-between gap-3 font-bold"><span>{t('estimatedSubtotal')}</span><span>{money(subtotal)}</span></div>
         <p className="text-sm text-zinc-500">{t('confirmNotice')}</p>
         <button type="button" onClick={openCart} className="w-full rounded-xl border border-zinc-300 p-3 font-bold">{t('editCart')}</button>

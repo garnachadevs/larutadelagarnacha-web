@@ -33,6 +33,7 @@ export default function ProductDetail({ product }: Props) {
   const locale = useLocale();
   const isEn = locale === 'en';
   const t = useTranslations('ProductDetail');
+  const labels = useTranslations('CatalogLabels');
 
   // ==========================================
   // ESTADOS Y CONFIGURACIÓN
@@ -61,9 +62,9 @@ export default function ProductDetail({ product }: Props) {
   const colors = [...new Set(product.variants.map((variant) => variant.color))];
   const multipleColors = colors.length > 1;
   const colorText = selectedVariant
-    ? colorLabel(selectedVariant.color, isEn)
-    : colors.map((color) => colorLabel(color, isEn)).join(' / ');
-  const formattedPrice = priceLabel(product, selectedVariant, locale);
+    ? colorLabel(selectedVariant.color, labels)
+    : colors.map((color) => colorLabel(color, labels)).join(' / ');
+  const formattedPrice = priceLabel(product, selectedVariant, locale, labels);
 
   // ==========================================
   // CARRITO
@@ -75,7 +76,10 @@ export default function ProductDetail({ product }: Props) {
     addItem({
       id: selectedVariant.id,
       type: 'product',
-      title: `${product.title} · ${colorLabel(selectedVariant.color, isEn)}`,
+      title: `${product.title} · ${colorLabel(selectedVariant.color, labels)}`,
+      titleEs: product.titleEs,
+      titleEn: product.titleEn,
+      color: selectedVariant.color,
       price: selectedVariant.priceCents / 100,
       image: product.image ?? PRODUCT_PLACEHOLDER,
       selectedSize: selectedVariant.size,
@@ -278,7 +282,7 @@ export default function ProductDetail({ product }: Props) {
 
               <p className="text-sm font-semibold mb-4">
 
-                {colorText ? `Color: ${colorText}` : (t('noColor'))}
+                {colorText ? `${labels('color')}: ${colorText}` : (t('noColor'))}
 
               </p>
 
@@ -337,7 +341,7 @@ export default function ProductDetail({ product }: Props) {
                 >
 
                   <span className={variant.available ? undefined : "line-through"}>
-                    {variantLabel(variant, multipleColors, isEn)}
+                    {variantLabel(variant, multipleColors, labels)}
                   </span>
                   {!variant.available && (
                     <span className="block text-[10px] font-normal no-underline">

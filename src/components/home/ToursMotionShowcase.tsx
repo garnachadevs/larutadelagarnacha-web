@@ -136,7 +136,7 @@ export function ToursMotionShowcase(props: ShowcaseProps) {
 function ShowcaseContent({ tours: catalog, onSelectTour }: ShowcaseProps) {
   const t = useTranslations('ToursMotionShowcase');
   const locale = useLocale();
-  const isEn = locale === 'en';
+  const toursT = useTranslations('ToursPage');
   const tours = [...catalog].sort((a,b) => {
     const order = (slug: string) => { const index = SHOWCASE_ORDER.indexOf(slug); return index < 0 ? SHOWCASE_ORDER.length : index; };
     return order(a.slug) - order(b.slug) || a.slug.localeCompare(b.slug);
@@ -225,7 +225,7 @@ function ShowcaseContent({ tours: catalog, onSelectTour }: ShowcaseProps) {
               {t("heading")}
             </h3>
             <p className="mt-2 mx-auto max-w-2xl text-sm text-neutral-400 sm:text-base">
-              {isEn ? 'Scroll or use the arrows to explore the routes.' : 'Desplázate o usa las flechas para explorar las rutas.'}
+              {t('exploreHint')}
             </p>
           </div>
 
@@ -326,9 +326,9 @@ function ShowcaseContent({ tours: catalog, onSelectTour }: ShowcaseProps) {
                 <div>
                   <span className="block text-xs text-neutral-400">{t("priceLabel")}</span>
                   <div className="text-2xl text-white sm:text-3xl">
-                    {activeTour.priceCents === null ? (isEn ? 'No available dates' : 'Sin fechas disponibles') : (
+                    {activeTour.priceCents === null ? toursT('noAvailableDates') : (
                       <>
-                        <span className="mr-2 text-sm text-neutral-400">{isEn ? 'From' : 'Desde'}</span>
+                        <span className="mr-2 text-sm text-neutral-400">{toursT('from')}</span>
                         <OdometerNumber value={activeTour.priceCents / 100} locale={locale} prefix="$" suffix="MXN" />
                       </>
                     )}
@@ -339,7 +339,7 @@ function ShowcaseContent({ tours: catalog, onSelectTour }: ShowcaseProps) {
                   onClick={() => onSelectTour?.(activeTour.slug)}
                   className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600"
                 >
-                  {isEn ? 'View dates' : 'Ver fechas'}
+                  {toursT('viewDates')}
                   <ArrowUpRight className="h-4 w-4" />
                 </MagneticButton>
               </div>

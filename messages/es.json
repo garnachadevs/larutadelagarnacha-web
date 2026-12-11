@@ -310,14 +310,18 @@
           "stop3Specialty": "Postre callejero tradicional"
         }
       }
-    }
+    },
+    "exploreHint": "Desplázate o usa las flechas para explorar las rutas."
   },
   "ToursSection": {
     "title": "Los tours más reservados",
     "subtitle": "Vive la CDMX a mordidas con nuestros recorridos guiados por expertos del barrio.",
     "priceLabel": "Por persona",
     "bookButton": "Reservar tour",
-    "mostPopular": "Más pedido"
+    "mostPopular": "Más pedido",
+    "unavailable": "Las rutas no están disponibles temporalmente.",
+    "comingSoon": "Próximamente nuevas rutas.",
+    "featured": "Destacado"
   },
   "AccountPage": {
     "sidebarTitle": "Mi Perfil",
@@ -439,7 +443,8 @@
     "increase": "Aumentar cantidad",
     "estimatedSubtotal": "Subtotal estimado",
     "shippingPending": "Envío y entrega en tour pendientes de cotizar.",
-    "review": "Revisar reservación"
+    "review": "Revisar reservación",
+    "legacyNotice": "Algunos artículos se agregaron antes de la actualización de idiomas. Si quieres actualizar sus nombres y fechas, quítalos y agrégalos de nuevo."
   },
   "TourDates": {
     "available": "Disponible",
@@ -625,5 +630,21 @@
     "page": "Página {page}",
     "previous": "Anterior",
     "next": "Siguiente"
+  },
+  "CatalogLabels": {
+    "colors": {
+      "negro": "Negro",
+      "blanco": "Blanco",
+      "gris": "Gris",
+      "rojo": "Rojo",
+      "azul": "Azul",
+      "verde": "Verde",
+      "amarillo": "Amarillo",
+      "sin_color": "Sin color"
+    },
+    "oneSize": "Única",
+    "from": "Desde",
+    "color": "Color",
+    "oversize": "Oversize"
   }
 }

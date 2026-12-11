@@ -11,6 +11,8 @@ export interface CatalogProduct {
   id: string;
   slug: string;
   title: string;
+  titleEs: string;
+  titleEn: string;
   price: number | null;
   image: string | null;
   gallery: string[];
