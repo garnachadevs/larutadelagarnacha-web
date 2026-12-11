@@ -11,7 +11,7 @@ const KNOWN_ERRORS = new Set([
   'TOUR_NO_DISPONIBLE', 'TOUR_FUERA_DE_VENTA', 'RESERVA_ACTIVA_EXISTENTE',
   'RESERVA_VENCIDA', 'CLAVE_REUTILIZADA', 'CARRITO_INVALIDO', 'ITEM_INVALIDO',
   'ITEM_DUPLICADO', 'CANTIDAD_INVALIDA', 'CANTIDAD_TOTAL_INVALIDA',
-  'DIRECCION_INVALIDA', 'DIRECCION_NO_APLICA', 'METODO_ENTREGA_INVALIDO', 'PEDIDO_LEGADO', 'CONFIG_ENVIO_INVALIDA',
+  'DIRECCION_INVALIDA', 'DIRECCION_NO_APLICA', 'METODO_ENTREGA_INVALIDO', 'PEDIDO_LEGADO', 'CONFIG_ENVIO_INVALIDA', 'RECOGIDA_NO_DISPONIBLE',
 ]);
 
 function validItems(value: unknown): value is OrderItemInput[] {
@@ -33,9 +33,15 @@ function validItems(value: unknown): value is OrderItemInput[] {
   return total <= 20;
 }
 
-function validDelivery(value: unknown, hasProducts: boolean): value is DeliveryInput {
+function validDelivery(value: unknown, items: OrderItemInput[]): value is DeliveryInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const obj = value as Record<string, unknown>;
+  const hasProducts = items.some(i => i.tipo === 'producto');
+  if (obj.metodo === 'recogida_tour') {
+    return hasProducts && Object.keys(obj).length === 3 && obj.direccion === null &&
+      typeof obj.sesion_tour_id === 'string' && UUID.test(obj.sesion_tour_id) &&
+      items.some(i => i.tipo === 'tour' && i.id.toLowerCase() === (obj.sesion_tour_id as string).toLowerCase());
+  }
   if (Object.keys(obj).length !== 2) return false;
   if (!hasProducts) return obj.metodo === 'sin_envio' && obj.direccion === null;
   if (obj.metodo !== 'domicilio' || !obj.direccion || typeof obj.direccion !== 'object' || Array.isArray(obj.direccion)) return false;
@@ -52,18 +58,17 @@ export async function reserveOrder(key: unknown, items: unknown, delivery: unkno
   if (typeof key !== 'string' || !UUID.test(key) || !validItems(items)) {
     return { ok: false, code: 'CARRITO_INVALIDO' };
   }
-  if (!validDelivery(delivery, items.some(i => i.tipo === 'producto'))) return { ok: false, code: 'DIRECCION_INVALIDA' };
+  if (!validDelivery(delivery, items)) return { ok: false, code: 'DIRECCION_INVALIDA' };
   try {
     const session = await createClient();
     const { data, error } = await session.auth.getUser();
     if (error || !data.user) return { ok: false, code: 'AUTH_REQUIRED' };
     const admin = createCommerceClient();
-    const result = await admin.rpc('crear_pedido_con_entrega', {
-      p_usuario_id: data.user.id, // Nunca se recibe desde el navegador.
-      p_clave_idempotencia: key,
-      p_items: items.map(({ tipo, id, cantidad }) => ({ tipo, id, cantidad })),
-      p_metodo: delivery.metodo, p_direccion: delivery.direccion,
-    });
+    const args = { p_usuario_id: data.user.id, p_clave_idempotencia: key,
+      p_items: items.map(({ tipo, id, cantidad }) => ({ tipo, id, cantidad })) };
+    const result = delivery.metodo === 'recogida_tour'
+      ? await admin.rpc('crear_pedido_con_recogida', { ...args, p_sesion_id: delivery.sesion_tour_id })
+      : await admin.rpc('crear_pedido_con_entrega', { ...args, p_metodo: delivery.metodo, p_direccion: delivery.direccion });
     if (result.error) {
       const message = result.error.message;
       return { ok: false, code: KNOWN_ERRORS.has(message) ? message : 'UNAVAILABLE' };

@@ -1,5 +1,6 @@
 import { getCheckoutState } from '@/lib/orders';
 import { getShippingRule } from '@/lib/shipping-config';
+import { getPickupSessionIds } from '@/lib/pickup-sessions';
 import CheckoutPanel from './CheckoutPanel';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export default async function CheckoutPage({
 }: CheckoutPageProps) {
   const { locale } = await params;
 
-  const [state, rule] = await Promise.all([getCheckoutState(), getShippingRule()]);
+  const [state, rule, pickupSessionIds] = await Promise.all([getCheckoutState(), getShippingRule(), getPickupSessionIds()]);
 
   return (
     <CheckoutPanel
@@ -23,6 +24,7 @@ export default async function CheckoutPage({
       locale={locale}
       authenticated={!!state.userId}
       rule={rule}
+      pickupSessionIds={pickupSessionIds}
       order={state.order}
       loadError={state.loadError}
       serverNow={state.serverNow}

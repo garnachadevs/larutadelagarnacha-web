@@ -6,7 +6,7 @@ export type HistoryOrder = Omit<ReservedOrder, 'items' | 'delivery'> & {
   fecha_creacion: string;
   fecha_cierre: string | null;
   pedido_items: OrderItem[];
-  pedido_entregas: { metodo: string; costo_envio_centavos: number; total_centavos: number } | null;
+  pedido_entregas: { metodo: string; sesion_recogida_id: string | null; costo_envio_centavos: number; total_centavos: number } | null;
 };
 
 export type OrderHistory = {
@@ -25,7 +25,7 @@ export async function readOrderHistory(
   pageSize: number,
 ): Promise<OrderHistory> {
   const { data, error } = await supabase.from('pedidos')
-    .select('id,estado,subtotal_centavos,fecha_creacion,fecha_expiracion,fecha_cierre,pedido_entregas(metodo,costo_envio_centavos,total_centavos),pedido_items(id,tipo,cantidad,precio_unitario_centavos,subtotal_centavos,nombre_es,nombre_en,talla,color,fecha_inicio_tour)')
+    .select('id,estado,subtotal_centavos,fecha_creacion,fecha_expiracion,fecha_cierre,pedido_entregas(metodo,sesion_recogida_id,costo_envio_centavos,total_centavos),pedido_items(id,tipo,cantidad,precio_unitario_centavos,subtotal_centavos,nombre_es,nombre_en,talla,color,fecha_inicio_tour,sesion_tour_id)')
     .eq('usuario_id', userId)
     .order('fecha_creacion', { ascending: false })
     .order('id', { ascending: false })

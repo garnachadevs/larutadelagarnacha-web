@@ -9,9 +9,11 @@ export type ShippingAddress = {
   numero_exterior: string; numero_interior?: string; referencias?: string; pais: 'MX';
 };
 export type DeliveryInput = { metodo: 'domicilio'; direccion: ShippingAddress }
-  | { metodo: 'sin_envio'; direccion: null };
+  | { metodo: 'sin_envio'; direccion: null }
+  | { metodo: 'recogida_tour'; direccion: null; sesion_tour_id: string };
 export type OrderDelivery = {
-  metodo: 'domicilio' | 'sin_envio';
+  metodo: 'domicilio' | 'sin_envio' | 'recogida_tour';
+  sesion_recogida_id: string | null;
   direccion: ShippingAddress | null;
   subtotal_mercancia_centavos: number;
   subtotal_pedido_centavos: number;

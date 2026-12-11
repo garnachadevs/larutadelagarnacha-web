@@ -61,7 +61,7 @@ const mp = load('src/lib/mercadopago-demo.ts', {
   process: { env: { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99' } },
   fetch: fakeFetch, URL, URLSearchParams, AbortSignal, console,
 });
-for (const [quant, tours, cost, total] of [[1,0,18000,60000],[3,0,0,126000],[0,1,0,155000],[1,1,18000,215000]]) {
+for (const [quant, tours, cost, total] of [[1,0,18000,60000],[3,0,0,126000],[0,1,0,155000],[1,1,18000,215000],[1,1,0,197000]]) {
   lines = [];
   if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
   if (tours) lines.push({ id: 'tour', nombre_es: 'Tour', cantidad: tours, precio_unitario_centavos: 155000, talla: null });
@@ -85,4 +85,4 @@ assert.equal(calls, before);
 delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: 18000, total_centavos: order.subtotal_centavos };
 await assert.rejects(mp.createDemoPreference(id), /ORDER_INVALID/);
 assert.equal(calls, before);
-console.log('OK: 4 mocked payment scenarios, wrong amounts rejected, legacy and inconsistent orders blocked.');
+console.log('OK: 5 mocked payment scenarios, wrong amounts rejected, legacy and inconsistent orders blocked.');

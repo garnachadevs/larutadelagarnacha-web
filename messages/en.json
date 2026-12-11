@@ -781,6 +781,13 @@
       "numero_exterior": "Street number",
       "numero_interior": "Apartment or unit",
       "referencias": "Delivery instructions"
-    }
+    },
+    "deliveryMethod": "Delivery method",
+    "homeDelivery": "Home delivery",
+    "pickupOption": "Collect during {tour} · {date}",
+    "pickupTitle": "Merchandise collection during the tour",
+    "pickupNotice": "All merchandise in this order will be handed over during the selected session, with no shipping charge.",
+    "pickupUnavailable": "The selected session no longer allows merchandise collection. Refresh checkout and choose another session or home delivery.",
+    "pickupCartHint": "If your tour session allows merchandise collection, you can choose that option at checkout."
   }
 }

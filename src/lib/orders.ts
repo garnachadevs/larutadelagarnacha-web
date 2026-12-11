@@ -54,7 +54,7 @@ async function readCheckoutState(): Promise<CheckoutState> {
   const lines = await supabase
     .from('pedido_items')
     .select(
-      'id,tipo,cantidad,precio_unitario_centavos,subtotal_centavos,nombre_es,nombre_en,talla,color,fecha_inicio_tour'
+      'id,tipo,cantidad,precio_unitario_centavos,subtotal_centavos,nombre_es,nombre_en,talla,color,fecha_inicio_tour,sesion_tour_id'
     )
     .eq('pedido_id', result.data.id)
     .order('id');
@@ -68,7 +68,7 @@ async function readCheckoutState(): Promise<CheckoutState> {
   }
 
   const delivery = await supabase.from('pedido_entregas')
-    .select('metodo,direccion,subtotal_mercancia_centavos,subtotal_pedido_centavos,costo_envio_centavos,total_centavos')
+    .select('metodo,direccion,sesion_recogida_id,subtotal_mercancia_centavos,subtotal_pedido_centavos,costo_envio_centavos,total_centavos')
     .eq('pedido_id', result.data.id).maybeSingle();
   if (delivery.error) return { userId, order: null, loadError: true };
   return {

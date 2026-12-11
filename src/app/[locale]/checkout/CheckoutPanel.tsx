@@ -32,7 +32,8 @@ function Clock({ expires, serverNow }: { expires: string; serverNow: number }) {
   </div>;
 }
 
-export default function CheckoutPanel({ locale, authenticated, order, loadError, serverNow, enabled, rule }: {
+export default function CheckoutPanel({ locale, authenticated, order, loadError, serverNow, enabled, rule, pickupSessionIds }: {
+  pickupSessionIds: string[];
   rule: ShippingRule | null;
   locale: string; authenticated: boolean; order: ReservedOrder | null; loadError: boolean; serverNow: number; enabled: boolean;
 }) {
@@ -46,11 +47,13 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
   const openCart = useCartStore(s => s.openCart);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
+  const [pickupId, setPickupId] = useState('');
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const money = (cents: number) => formatTourPrice(cents, locale);
   const message = (code: string) => {
     switch (code) {
       case 'DIRECCION_INVALIDA': case 'DIRECCION_NO_APLICA': case 'METODO_ENTREGA_INVALIDO': return shippingT('invalidAddress');
+      case 'RECOGIDA_NO_DISPONIBLE': return shippingT('pickupUnavailable');
       case 'CONFIG_ENVIO_INVALIDA': return shippingT('unavailable');
       case 'PEDIDO_LEGADO': return shippingT('legacyOrder');
       case 'AUTH_REQUIRED': return t('authRequired');
@@ -67,7 +70,9 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
   function reserve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !enabled || !authenticated || !items.length || (hasProducts && !rule)) return;
-    const delivery: DeliveryInput = hasProducts ? { metodo: 'domicilio', direccion: readShippingAddress(new FormData(event.currentTarget)) } : { metodo: 'sin_envio', direccion: null };
+    const delivery: DeliveryInput = !hasProducts ? { metodo: 'sin_envio', direccion: null }
+      : selectedPickup ? { metodo: 'recogida_tour', direccion: null, sesion_tour_id: selectedPickup.id }
+      : { metodo: 'domicilio', direccion: readShippingAddress(new FormData(event.currentTarget)) };
     const payload: OrderItemInput[] = items.map(i => ({ tipo: i.type === 'product' ? 'producto' : 'tour', id: i.id, cantidad: i.quantity }));
     const signature = JSON.stringify({ payload, delivery });
     if (!attempt.current || attempt.current.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
@@ -98,6 +103,9 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
   }
   const subtotal = items.reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0);
   const hasProducts = items.some(i => i.type === 'product');
+  const pickupOptions = hasProducts ? items.filter(i => i.type === 'tour' && pickupSessionIds.includes(i.id)) : [];
+  const selectedPickup = pickupOptions.find(i => i.id === pickupId);
+  const reservedPickup = order?.items.find(i => i.sesion_tour_id === order.delivery?.sesion_recogida_id && i.tipo === 'tour');
   const merch = items.filter(i => i.type === 'product').reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0);
   return <section className="mx-auto max-w-3xl px-4 pt-32 pb-20 text-zinc-900 sm:px-6">
     <h1 className="text-3xl font-black sm:text-4xl">{t('title')}</h1>
@@ -120,6 +128,7 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
         {order.delivery ? <>
           <div className="flex justify-between gap-2 text-sm"><span>{shippingT('shipping')}</span><span>{order.delivery.metodo === 'sin_envio' ? shippingT('notApplicable') : order.delivery.costo_envio_centavos === 0 ? shippingT('free') : money(order.delivery.costo_envio_centavos)}</span></div>
           <div className="flex justify-between gap-2 text-xl font-black"><span>{shippingT('total')}</span><span>{money(order.delivery.total_centavos)}</span></div>
+          {order.delivery.metodo === 'recogida_tour' && <div className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900"><p className="font-bold">{shippingT('pickupTitle')}</p>{reservedPickup && <><p>{(isEn ? reservedPickup.nombre_en : reservedPickup.nombre_es) || reservedPickup.nombre_es}</p>{reservedPickup.fecha_inicio_tour && <p>{formatTourDate(reservedPickup.fecha_inicio_tour, locale)}</p>}</>}</div>}
           {order.delivery.direccion && <div className="rounded-xl bg-zinc-50 p-3 text-sm break-words"><p className="font-bold">{shippingT('addressTitle')}</p>
             <p>{order.delivery.direccion.destinatario} · {order.delivery.direccion.telefono}</p>
             <p>{order.delivery.direccion.calle} {order.delivery.direccion.numero_exterior} {order.delivery.direccion.numero_interior}</p>
@@ -137,10 +146,10 @@ export default function CheckoutPanel({ locale, authenticated, order, loadError,
         {items.some(hasLegacyCartItem) && <p className="text-xs text-amber-800">{cartT('legacyNotice')}</p>}
         {items.map(i => <div key={`${i.type}:${i.id}:${i.selectedSize ?? ''}`} className="flex justify-between gap-3 border-b border-zinc-100 py-3"><div><p className="font-semibold">{cartItemTitle(i, locale, labels)}</p><p className="text-xs text-zinc-500">{i.quantity} × {money(Math.round(i.price * 100))} {i.selectedSize ? `· ${sizeLabel(i.selectedSize, labels)}` : ''}</p>{cartItemDate(i, locale) && <p className="text-xs text-zinc-500">{cartItemDate(i, locale)}</p>}</div><span className="font-bold">{money(Math.round(i.price * 100) * i.quantity)}</span></div>)}
         <div className="flex justify-between gap-3 font-bold"><span>{t('estimatedSubtotal')}</span><span>{money(subtotal)}</span></div>
-        {!!items.length && <ShippingEstimate merch={merch} subtotal={subtotal} rule={rule} />}
+        {!!items.length && <ShippingEstimate merch={merch} subtotal={subtotal} rule={rule} pickup={!!selectedPickup} />}
         <p className="text-sm text-zinc-500">{t('confirmNotice')}</p>
         <button type="button" onClick={openCart} className="w-full rounded-xl border border-zinc-300 p-3 font-bold">{t('editCart')}</button>
-        {!authenticated ? <Link href={`/${locale}/login`} className="block rounded-xl bg-orange-500 p-3 text-center font-bold text-white">{t('signIn')}</Link> : <form onSubmit={reserve} className="space-y-4"><fieldset disabled={pending || !enabled}><div className="space-y-4">{hasProducts && <ShippingAddressFields />}<button type="submit" disabled={pending || !items.length || !enabled || (hasProducts && !rule)} className="w-full rounded-xl bg-orange-500 p-3 font-bold text-white disabled:opacity-50">{pending ? t('processing') : t('confirmReservation')}</button></div></fieldset></form>}
+        {!authenticated ? <Link href={`/${locale}/login`} className="block rounded-xl bg-orange-500 p-3 text-center font-bold text-white">{t('signIn')}</Link> : <form onSubmit={reserve} className="space-y-4"><fieldset disabled={pending || !enabled}><div className="space-y-4">{hasProducts && pickupOptions.length > 0 && <div className="space-y-2"><label htmlFor="pickup-session" className="block font-bold">{shippingT('deliveryMethod')}</label><select id="pickup-session" value={selectedPickup?.id ?? ''} onChange={e => setPickupId(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-white p-3"><option value="">{shippingT('homeDelivery')}</option>{pickupOptions.map(i => <option key={i.id} value={i.id}>{shippingT('pickupOption', { tour: cartItemTitle(i, locale, labels), date: cartItemDate(i, locale) || '' })}</option>)}</select>{selectedPickup && <p className="text-sm text-zinc-600">{shippingT('pickupNotice')}</p>}</div>}{hasProducts && !selectedPickup && <ShippingAddressFields />}<button type="submit" disabled={pending || !items.length || !enabled || (hasProducts && !rule)} className="w-full rounded-xl bg-orange-500 p-3 font-bold text-white disabled:opacity-50">{pending ? t('processing') : t('confirmReservation')}</button></div></fieldset></form>}
       </div>
     )}
     <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold text-orange-700">

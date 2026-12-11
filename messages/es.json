@@ -781,6 +781,13 @@
       "numero_exterior": "Número exterior",
       "numero_interior": "Número interior",
       "referencias": "Referencias"
-    }
+    },
+    "deliveryMethod": "Método de entrega",
+    "homeDelivery": "Envío a domicilio",
+    "pickupOption": "Recoger durante {tour} · {date}",
+    "pickupTitle": "Entrega de mercancía durante el tour",
+    "pickupNotice": "Toda la mercancía del pedido se entregará durante la sesión seleccionada, sin costo de envío.",
+    "pickupUnavailable": "La sesión seleccionada ya no permite recoger mercancía. Actualiza el checkout y elige otra sesión o envío a domicilio.",
+    "pickupCartHint": "Si tu sesión permite entrega de mercancía, podrás elegir recogerla durante el tour en el checkout."
   }
 }

@@ -18,6 +18,7 @@ export function CartDrawer({ rule = null }: { rule?: ShippingRule | null } = {})
   const locale = useLocale();
   const t = useTranslations('Cart');
   const labels = useTranslations('CatalogLabels');
+  const shippingT = useTranslations('Shipping');
   const pathname = usePathname();
   const { isOpen, closeCart, openCart, items, removeItem, updateQuantity } = useCartStore();
   const total = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -65,6 +66,7 @@ export function CartDrawer({ rule = null }: { rule?: ShippingRule | null } = {})
           <div className="space-y-3 border-t border-white/10 bg-zinc-950 p-5">
             <div className="flex justify-between gap-2 font-black"><span>{t('estimatedSubtotal')}</span><span>{money(subtotal)}</span></div>
             {!!items.length && <ShippingEstimate merch={merch} subtotal={subtotal} rule={rule} dark />}
+            {merch > 0 && items.some(i => i.type === 'tour') && <p className="text-xs text-orange-200">{shippingT('pickupCartHint')}</p>}
             <Link href={`/${locale}/checkout`} onClick={closeCart} className="block w-full rounded-xl bg-orange-500 py-4 text-center font-bold text-white hover:bg-orange-600">{t('review')}</Link>
           </div>
         </motion.aside>

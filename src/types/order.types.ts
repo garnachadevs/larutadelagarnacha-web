@@ -12,6 +12,7 @@ export type OrderItem = {
   talla: string | null;
   color: string | null;
   fecha_inicio_tour: string | null;
+  sesion_tour_id: string | null;
 };
 export type ReservedOrder = {
   id: string;

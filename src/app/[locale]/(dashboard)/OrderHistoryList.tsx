@@ -50,6 +50,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
           <span className="font-bold text-neutral-900">{money.format(order.subtotal_centavos / 100)}</span>
         </div>
         {order.pedido_entregas ? <div className="space-y-1 text-sm">
+          {order.pedido_entregas.metodo === 'recogida_tour' && <p className="font-semibold text-orange-700">{shipping('pickupTitle')}{order.pedido_items.filter(item => item.tipo === 'tour' && item.sesion_tour_id === order.pedido_entregas?.sesion_recogida_id).map(item => <span key={item.id} className="block text-xs font-normal">{(locale === 'en' ? item.nombre_en : item.nombre_es) || item.nombre_es}{item.fecha_inicio_tour ? ` · ${formatTourDate(item.fecha_inicio_tour, locale)}` : ''}</span>)}</p>}
           <div className="flex justify-between gap-2"><span>{shipping('shipping')}</span><span>{order.pedido_entregas.metodo === 'sin_envio' ? shipping('notApplicable') : order.pedido_entregas.costo_envio_centavos === 0 ? shipping('free') : money.format(order.pedido_entregas.costo_envio_centavos / 100)}</span></div>
           <div className="flex justify-between gap-2 font-bold"><span>{shipping('total')}</span><span>{money.format(order.pedido_entregas.total_centavos / 100)}</span></div>
         </div> : <p className="mt-2 text-xs text-neutral-500">{shipping('legacyHistory')}</p>}
