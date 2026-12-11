@@ -9,6 +9,7 @@ import { getMessages } from 'next-intl/server';
 import Header from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { HelpChat } from '@/components/layout/HelpChat';
+import { getShippingRule } from '@/lib/shipping-config';
 import { GlobalCart } from '@/components/layout/GlobalCart';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -29,7 +30,7 @@ export default async function RootLayout({
   const { locale } = await params;
   
   // Cargamos los diccionarios (es.json o en.json)
-  const messages = await getMessages();
+  const [messages, shippingRule] = await Promise.all([getMessages(), getShippingRule()]);
 
   return (
     <html lang={locale}>
@@ -43,7 +44,7 @@ export default async function RootLayout({
             {children}
           </main>
           
-          <GlobalCart />
+          <GlobalCart rule={shippingRule} />
           <HelpChat />
           <Footer />
           

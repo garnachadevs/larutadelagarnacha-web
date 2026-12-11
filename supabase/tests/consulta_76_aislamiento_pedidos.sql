@@ -30,8 +30,8 @@ BEGIN
         IF NOT has_table_privilege(r,t,'SELECT') THEN RAISE EXCEPTION '02: falta lectura: % / %',r,t; END IF;
       END IF;
     END LOOP;
-    FOREACH f IN ARRAY ARRAY['public.crear_pedido_reservado(uuid,uuid,jsonb)', 'public.liberar_pedido_reservado(uuid,text)'] LOOP
-      IF has_function_privilege(r,f,'EXECUTE') IS DISTINCT FROM (r = 'service_role') THEN
+    FOREACH f IN ARRAY ARRAY['public.crear_pedido_reservado(uuid,uuid,jsonb)', 'public.liberar_pedido_reservado(uuid,text)', 'public.crear_pedido_con_entrega(uuid,uuid,jsonb,text,jsonb)'] LOOP
+      IF has_function_privilege(r,f,'EXECUTE') IS DISTINCT FROM (r = 'service_role' AND f <> 'public.crear_pedido_reservado(uuid,uuid,jsonb)') THEN
         RAISE EXCEPTION '03: permiso RPC inesperado: % / %',r,f;
       END IF;
     END LOOP;

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { createCommerceClient } from '@/utils/supabase/commerce-client';
+import type { DeliveryInput } from '@/types/shipping.types';
 import type { OrderActionResult, OrderItemInput } from '@/types/order.types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,6 +11,7 @@ const KNOWN_ERRORS = new Set([
   'TOUR_NO_DISPONIBLE', 'TOUR_FUERA_DE_VENTA', 'RESERVA_ACTIVA_EXISTENTE',
   'RESERVA_VENCIDA', 'CLAVE_REUTILIZADA', 'CARRITO_INVALIDO', 'ITEM_INVALIDO',
   'ITEM_DUPLICADO', 'CANTIDAD_INVALIDA', 'CANTIDAD_TOTAL_INVALIDA',
+  'DIRECCION_INVALIDA', 'DIRECCION_NO_APLICA', 'METODO_ENTREGA_INVALIDO', 'PEDIDO_LEGADO', 'CONFIG_ENVIO_INVALIDA',
 ]);
 
 function validItems(value: unknown): value is OrderItemInput[] {
@@ -31,21 +33,36 @@ function validItems(value: unknown): value is OrderItemInput[] {
   return total <= 20;
 }
 
-export async function reserveOrder(key: unknown, items: unknown): Promise<OrderActionResult> {
+function validDelivery(value: unknown, hasProducts: boolean): value is DeliveryInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const obj = value as Record<string, unknown>;
+  if (Object.keys(obj).length !== 2) return false;
+  if (!hasProducts) return obj.metodo === 'sin_envio' && obj.direccion === null;
+  if (obj.metodo !== 'domicilio' || !obj.direccion || typeof obj.direccion !== 'object' || Array.isArray(obj.direccion)) return false;
+  const addr = obj.direccion as Record<string, unknown>;
+  const required = ['destinatario','telefono','codigo_postal','estado','municipio','colonia','calle','numero_exterior','pais'];
+  if (required.some(k => typeof addr[k] !== 'string' || !(addr[k] as string).trim())) return false;
+  return addr.pais === 'MX' && Object.entries(addr).every(([k,v]) =>
+    (required.includes(k) || ['numero_interior','referencias'].includes(k)) && typeof v === 'string' && v.length <= 250);
+}
+
+export async function reserveOrder(key: unknown, items: unknown, delivery: unknown): Promise<OrderActionResult> {
   // Desarrollo únicamente: no abrir reservas comerciales antes de integrar pagos.
   if (process.env.NODE_ENV !== 'development') return { ok: false, code: 'DISABLED' };
   if (typeof key !== 'string' || !UUID.test(key) || !validItems(items)) {
     return { ok: false, code: 'CARRITO_INVALIDO' };
   }
+  if (!validDelivery(delivery, items.some(i => i.tipo === 'producto'))) return { ok: false, code: 'DIRECCION_INVALIDA' };
   try {
     const session = await createClient();
     const { data, error } = await session.auth.getUser();
     if (error || !data.user) return { ok: false, code: 'AUTH_REQUIRED' };
     const admin = createCommerceClient();
-    const result = await admin.rpc('crear_pedido_reservado', {
+    const result = await admin.rpc('crear_pedido_con_entrega', {
       p_usuario_id: data.user.id, // Nunca se recibe desde el navegador.
       p_clave_idempotencia: key,
       p_items: items.map(({ tipo, id, cantidad }) => ({ tipo, id, cantidad })),
+      p_metodo: delivery.metodo, p_direccion: delivery.direccion,
     });
     if (result.error) {
       const message = result.error.message;

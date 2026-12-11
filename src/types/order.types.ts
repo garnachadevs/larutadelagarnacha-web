@@ -1,3 +1,5 @@
+import type { OrderDelivery } from '@/types/shipping.types';
+
 export type OrderItemInput = { tipo: 'producto' | 'tour'; id: string; cantidad: number };
 export type OrderItem = {
   id: string;
@@ -17,5 +19,6 @@ export type ReservedOrder = {
   subtotal_centavos: number;
   fecha_expiracion: string;
   items: OrderItem[];
+  delivery: OrderDelivery | null;
 };
 export type OrderActionResult = { ok: true } | { ok: false; code: string };

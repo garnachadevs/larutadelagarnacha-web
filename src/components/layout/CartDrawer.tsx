@@ -10,9 +10,11 @@ import { usePathname } from 'next/navigation';
 import { useCartStore } from '@/store/useCartStore';
 import { cartItemTitle, cartItemDate, hasLegacyCartItem } from '@/lib/cart-display';
 import { sizeLabel } from '@/lib/catalog-display';
+import ShippingEstimate from './ShippingEstimate';
+import type { ShippingRule } from '@/types/shipping.types';
 import { formatTourPrice } from '@/lib/tour-display';
 
-export function CartDrawer() {
+export function CartDrawer({ rule = null }: { rule?: ShippingRule | null } = {}) {
   const locale = useLocale();
   const t = useTranslations('Cart');
   const labels = useTranslations('CatalogLabels');
@@ -20,7 +22,7 @@ export function CartDrawer() {
   const { isOpen, closeCart, openCart, items, removeItem, updateQuantity } = useCartStore();
   const total = items.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = items.reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0);
-  const hasProducts = items.some(i => i.type === 'product');
+  const merch = items.filter(i => i.type === 'product').reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0);
   const money = (cents: number) => formatTourPrice(cents, locale);
   useEffect(() => {
     if (!isOpen) return;
@@ -62,7 +64,7 @@ export function CartDrawer() {
           </div>
           <div className="space-y-3 border-t border-white/10 bg-zinc-950 p-5">
             <div className="flex justify-between gap-2 font-black"><span>{t('estimatedSubtotal')}</span><span>{money(subtotal)}</span></div>
-            {hasProducts && <p className="text-xs text-zinc-400">{t('shippingPending')}</p>}
+            {!!items.length && <ShippingEstimate merch={merch} subtotal={subtotal} rule={rule} dark />}
             <Link href={`/${locale}/checkout`} onClick={closeCart} className="block w-full rounded-xl bg-orange-500 py-4 text-center font-bold text-white hover:bg-orange-600">{t('review')}</Link>
           </div>
         </motion.aside>

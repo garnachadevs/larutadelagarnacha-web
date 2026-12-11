@@ -470,7 +470,7 @@
     "invalidCart": "Revisa tu carrito e inténtalo nuevamente.",
     "operationFailed": "No se pudo completar la operación. Actualiza antes de reintentar.",
     "title": "Revisa tu reservación",
-    "demoNotice": "Modo de desarrollo. Solo pagos de prueba, sin cargos reales, boletos válidos ni cotización definitiva de envío.",
+    "demoNotice": "Modo de desarrollo. Solo pagos de prueba, sin cargos reales, envíos reales ni boletos válidos.",
     "loadError": "No se pudieron consultar tus pedidos. Actualiza antes de continuar.",
     "reservedTitle": "Reserva registrada — sin pago",
     "expires": "Vence",
@@ -750,5 +750,37 @@
     "demo": "Este boleto es de prueba y no permite el acceso.",
     "disabled": "El sistema de validación todavía no está habilitado.",
     "notice": "Modo de desarrollo: no se autoriza el acceso a tours desde esta pantalla."
+  },
+  "Shipping": {
+    "estimatedShipping": "Envío estimado",
+    "estimatedTotal": "Total estimado",
+    "notApplicable": "No aplica",
+    "free": "Gratis",
+    "freeReached": "¡Conseguiste envío gratuito!",
+    "remaining": "Agrega {amount} de mercancía para obtener envío gratuito.",
+    "progress": "Progreso para envío gratuito",
+    "estimateNotice": "El importe definitivo se calcula al reservar. Solo la mercancía cuenta para el envío gratuito.",
+    "unavailable": "No se pudo consultar la tarifa de envío. Actualiza antes de reservar mercancía.",
+    "addressTitle": "Dirección de envío",
+    "addressNotice": "Usa datos ficticios durante las pruebas. Entrega a domicilio en México; la cobertura aún no se valida.",
+    "optional": "opcional",
+    "country": "País: México",
+    "invalidAddress": "Revisa la dirección de envío y el método de entrega.",
+    "shipping": "Envío",
+    "total": "Total de la reservación",
+    "legacyOrder": "Esta reserva es anterior a la integración de envíos. Cancélala y crea una nueva para preparar un pago de prueba.",
+    "legacyHistory": "Reservación anterior a la integración de envíos; solo se registró el subtotal.",
+    "fields": {
+      "destinatario": "Nombre del destinatario",
+      "telefono": "Teléfono (10 dígitos)",
+      "codigo_postal": "Código postal (5 dígitos)",
+      "estado": "Estado",
+      "municipio": "Municipio o alcaldía",
+      "colonia": "Colonia",
+      "calle": "Calle",
+      "numero_exterior": "Número exterior",
+      "numero_interior": "Número interior",
+      "referencias": "Referencias"
+    }
   }
 }

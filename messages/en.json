@@ -470,7 +470,7 @@
     "invalidCart": "Review your cart and try again.",
     "operationFailed": "The operation could not be completed. Refresh before retrying.",
     "title": "Review your reservation",
-    "demoNotice": "Development only. Test payments only; no real charges, valid tickets or final shipping quotes.",
+    "demoNotice": "Development only. Test payments only; no real charges, real shipments or valid tickets.",
     "loadError": "Orders could not be loaded. Refresh before continuing.",
     "reservedTitle": "Reservation recorded — not paid",
     "expires": "Expires",
@@ -750,5 +750,37 @@
     "demo": "This is a test ticket and does not grant access.",
     "disabled": "Ticket validation is not enabled yet.",
     "notice": "Development mode: this screen does not grant access to tours."
+  },
+  "Shipping": {
+    "estimatedShipping": "Estimated shipping",
+    "estimatedTotal": "Estimated total",
+    "notApplicable": "Not applicable",
+    "free": "Free",
+    "freeReached": "You unlocked free shipping!",
+    "remaining": "Add {amount} in merchandise to unlock free shipping.",
+    "progress": "Free shipping progress",
+    "estimateNotice": "The final amount is calculated at reservation. Only merchandise counts toward free shipping.",
+    "unavailable": "Shipping rates could not be loaded. Refresh before reserving merchandise.",
+    "addressTitle": "Shipping address",
+    "addressNotice": "Use fictional details during testing. Home delivery in Mexico; coverage is not verified yet.",
+    "optional": "optional",
+    "country": "Country: Mexico",
+    "invalidAddress": "Check the shipping address and delivery method.",
+    "shipping": "Shipping",
+    "total": "Reservation total",
+    "legacyOrder": "This reservation predates shipping integration. Cancel it and create a new one to prepare a test payment.",
+    "legacyHistory": "Reservation before shipping integration; only the subtotal was recorded.",
+    "fields": {
+      "destinatario": "Recipient name",
+      "telefono": "Phone (10 digits)",
+      "codigo_postal": "Postal code (5 digits)",
+      "estado": "State",
+      "municipio": "Municipality or borough",
+      "colonia": "Neighborhood",
+      "calle": "Street",
+      "numero_exterior": "Street number",
+      "numero_interior": "Apartment or unit",
+      "referencias": "Delivery instructions"
+    }
   }
 }
