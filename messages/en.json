@@ -59,7 +59,100 @@
     "namePlaceholder": "Full name",
     "emailPlaceholder": "you@example.com",
     "phonePlaceholder": "10-digit phone (e.g. 5512345678)",
-    "startChat": "Continue to support"
+    "startChat": "Continue to support",
+    "subtitle": "Automated answers · No live agent",
+    "close": "Close chat",
+    "open": "Open help chat",
+    "chooseTopic": "Choose a topic",
+    "questions": "Frequently asked questions",
+    "allTopics": "All topics",
+    "selectAbove": "Select an option above",
+    "reset": "Restart conversation",
+    "viewOrders": "View my orders",
+    "viewAccount": "Go to my account",
+    "viewStore": "View store",
+    "viewTours": "View tours and dates",
+    "notice": "This assistant provides automated information; it does not record requests or send messages to an advisor.",
+    "categories": {
+      "account": {
+        "label": "Account & profile support",
+        "intro": "Choose what you need help with regarding your account or reservations."
+      },
+      "store": {
+        "label": "Official store & shipping",
+        "intro": "Choose a question about the store."
+      },
+      "tours": {
+        "label": "Food tours",
+        "intro": "Find information about the tours."
+      },
+      "collab": {
+        "label": "Partnerships & contact",
+        "intro": "Find out about contact and partnership options."
+      }
+    },
+    "faq": {
+      "acc-qr": {
+        "label": "My reservations & QR tickets",
+        "reply": "You can view your reservations in My Orders. QR ticket issuance and validation are not yet enabled."
+      },
+      "acc-orders": {
+        "label": "Order history",
+        "reply": "In My Orders you can view your reservations and their statuses. A reservation is not a paid purchase."
+      },
+      "acc-avatar": {
+        "label": "Customize my avatar or profile",
+        "reply": "In My Account you can update your details and customize your Garnachero avatar."
+      },
+      "acc-login": {
+        "label": "Trouble signing in",
+        "reply": "Use the email you registered with. If you forgot your password, select password recovery on the sign-in page."
+      },
+      "store-shipping": {
+        "label": "Shipping times & rates",
+        "reply": "Shipping quotes and logistics are in development. We cannot confirm shipping costs or delivery times yet."
+      },
+      "store-sizes": {
+        "label": "Sizes, models & prices",
+        "reply": "Visit the official store for available models, prices and sizes for each product."
+      },
+      "store-returns": {
+        "label": "Exchanges & returns",
+        "reply": "Exchange and return policies will be published before live sales are enabled."
+      },
+      "store-payments": {
+        "label": "Payment methods",
+        "reply": "The Mercado Pago integration is being tested. This platform does not accept real payments yet."
+      },
+      "tours-kids": {
+        "label": "Are tours suitable for children or families?",
+        "reply": "Participation conditions and age requirements must be confirmed before booking a real experience."
+      },
+      "tours-pets": {
+        "label": "Can pets attend?",
+        "reply": "The policy for pets and assistance animals is awaiting confirmation."
+      },
+      "tours-routes": {
+        "label": "Routes, prices & inclusions",
+        "reply": "Visit Tours to see the routes, dates, prices and inclusions published in the catalog."
+      },
+      "tours-private": {
+        "label": "Private tours, corporate groups & allergies",
+        "reply": "Private tour arrangements and dietary accommodations must be confirmed with the organizing team before booking."
+      },
+      "collab-brands": {
+        "label": "Sponsorships, brands & events",
+        "reply": "Use La Ruta de la Garnacha’s official channels to contact the partnerships team. This chat does not submit proposals."
+      },
+      "collab-recommend": {
+        "label": "Recommend a street food gem",
+        "reply": "You can share recommendations through La Ruta de la Garnacha’s official social channels."
+      },
+      "collab-agent": {
+        "label": "How can I contact the team?",
+        "reply": "This chat is informational and does not connect you with advisors. Please use the official contact channels."
+      }
+    }
   },
   "Footer": {
     "description": "Over 12 years documenting Mexican street food. We are +7.1M garnacheros eating with respect and passion.",
@@ -646,5 +739,16 @@
     "from": "From",
     "color": "Color",
     "oversize": "Oversized"
+  },
+  "TicketValidation": {
+    "invalid": "Invalid or damaged QR code.",
+    "title": "Access control",
+    "ticketId": "Ticket ID:",
+    "validate": "Check ticket",
+    "checking": "Checking…",
+    "loading": "Loading validator…",
+    "demo": "This is a test ticket and does not grant access.",
+    "disabled": "Ticket validation is not enabled yet.",
+    "notice": "Development mode: this screen does not grant access to tours."
   }
 }

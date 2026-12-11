@@ -59,7 +59,100 @@
     "namePlaceholder": "Nombre completo",
     "emailPlaceholder": "tu@ejemplo.com",
     "phonePlaceholder": "Teléfono a 10 dígitos (ej. 5512345678)",
-    "startChat": "Continuar al soporte"
+    "startChat": "Continuar al soporte",
+    "subtitle": "Respuestas automáticas · Sin asesor en vivo",
+    "close": "Cerrar chat",
+    "open": "Abrir chat de ayuda",
+    "chooseTopic": "Elige un tema",
+    "questions": "Preguntas frecuentes",
+    "allTopics": "Menú principal",
+    "selectAbove": "Selecciona una opción arriba",
+    "reset": "Reiniciar conversación",
+    "viewOrders": "Ver mis pedidos",
+    "viewAccount": "Ir a mi cuenta",
+    "viewStore": "Ver tienda",
+    "viewTours": "Ver tours y fechas",
+    "notice": "Este asistente ofrece información automática; no registra solicitudes ni envía mensajes a un asesor.",
+    "categories": {
+      "account": {
+        "label": "Soporte de cuenta y perfil",
+        "intro": "Elige qué necesitas revisar sobre tu cuenta o reservaciones."
+      },
+      "store": {
+        "label": "Tienda oficial y envíos",
+        "intro": "Selecciona una consulta sobre la tienda."
+      },
+      "tours": {
+        "label": "Tours gastronómicos",
+        "intro": "Consulta información sobre los recorridos."
+      },
+      "collab": {
+        "label": "Colaboraciones y contacto",
+        "intro": "Consulta las opciones de contacto y colaboración."
+      }
+    },
+    "faq": {
+      "acc-qr": {
+        "label": "Mis reservas y boletos QR",
+        "reply": "En Mis pedidos puedes consultar tus reservaciones. La emisión y validación de boletos QR todavía no están habilitadas."
+      },
+      "acc-orders": {
+        "label": "Historial de pedidos",
+        "reply": "En Mis pedidos encontrarás tus reservaciones y sus estados. Una reserva no equivale a una compra pagada."
+      },
+      "acc-avatar": {
+        "label": "Personalizar mi avatar o datos",
+        "reply": "En Mi cuenta puedes actualizar tus datos y personalizar tu avatar Garnachero."
+      },
+      "acc-login": {
+        "label": "Problemas para acceder a mi cuenta",
+        "reply": "Usa el correo con el que te registraste. Si olvidaste tu contraseña, selecciona Recuperar contraseña en el inicio de sesión."
+      },
+      "store-shipping": {
+        "label": "Tiempos y costos de envío",
+        "reply": "La cotización y logística de envíos están en preparación. Todavía no podemos confirmar costos ni plazos de entrega."
+      },
+      "store-sizes": {
+        "label": "Tallas, modelos y precios",
+        "reply": "Consulta la tienda oficial para conocer los modelos, precios y tallas disponibles de cada producto."
+      },
+      "store-returns": {
+        "label": "Cambios y devoluciones",
+        "reply": "Las políticas comerciales de cambios y devoluciones se publicarán antes de habilitar las ventas reales."
+      },
+      "store-payments": {
+        "label": "Métodos de pago",
+        "reply": "La integración con Mercado Pago está en pruebas. Todavía no aceptamos pagos reales desde esta plataforma."
+      },
+      "tours-kids": {
+        "label": "¿Pueden ir niños o familias?",
+        "reply": "Las condiciones de participación y edades permitidas deberán confirmarse antes de reservar una experiencia real."
+      },
+      "tours-pets": {
+        "label": "¿Pueden asistir mascotas?",
+        "reply": "La política de mascotas y animales de asistencia está pendiente de confirmación."
+      },
+      "tours-routes": {
+        "label": "Rutas, precios y qué incluye",
+        "reply": "En la sección Tours puedes consultar las rutas, fechas, precios y servicios incluidos que se han publicado en el catálogo."
+      },
+      "tours-private": {
+        "label": "Tours privados, empresas y alergias",
+        "reply": "Las condiciones de tours privados y la atención de necesidades alimentarias deben confirmarse con el equipo organizador antes de contratar."
+      },
+      "collab-brands": {
+        "label": "Patrocinios, marcas y eventos",
+        "reply": "Consulta los canales oficiales de La Ruta de la Garnacha para contactar al equipo comercial. Este chat no envía propuestas."
+      },
+      "collab-recommend": {
+        "label": "Recomendar un puesto o joya de barrio",
+        "reply": "Puedes compartir tus recomendaciones mediante las redes oficiales de La Ruta de la Garnacha."
+      },
+      "collab-agent": {
+        "label": "¿Cómo contactar con el equipo?",
+        "reply": "Este chat es informativo y no conecta con asesores. Consulta los canales oficiales de contacto."
+      }
+    }
   },
   "Footer": {
     "description": "Más de 12 años documentando la gastronomía callejera de México. Somos +7.1M de garnacheros tragando con respeto y pasión.",
@@ -646,5 +739,16 @@
     "from": "Desde",
     "color": "Color",
     "oversize": "Oversize"
+  },
+  "TicketValidation": {
+    "invalid": "QR inválido o dañado.",
+    "title": "Control de acceso",
+    "ticketId": "ID del boleto:",
+    "validate": "Comprobar boleto",
+    "checking": "Verificando…",
+    "loading": "Cargando validador…",
+    "demo": "Este boleto es de prueba y no permite el acceso.",
+    "disabled": "El sistema de validación todavía no está habilitado.",
+    "notice": "Modo de desarrollo: no se autoriza el acceso a tours desde esta pantalla."
   }
 }

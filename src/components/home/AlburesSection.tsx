@@ -9,8 +9,6 @@ interface DiccionarioItem {
   id: number;
   palabra: string;
   meaningKey: 'garnacha' | 'bajon' | 'joya' | 'conCopia';
-  significadoEs: string;
-  significadoEn: string;
 }
 
 export const AlburesSection: React.FC = () => {
@@ -23,52 +21,23 @@ export const AlburesSection: React.FC = () => {
       id: 1,
       palabra: 'Garnacha',
       meaningKey: 'garnacha',
-      significadoEs:
-        'Comida callejera mexicana, usualmente frita en comal, a base de masa de maíz y mucha salsa.',
-      significadoEn:
-        'Mexican street food, usually griddled or fried, made with corn masa and plenty of salsa.',
     },
     {
       id: 2,
       palabra: 'El Bajón',
       meaningKey: 'bajon',
-      significadoEs:
-        'Hambre intensa y urgente que da después de la fiesta. Requiere tacos al pastor obligatoriamente.',
-      significadoEn:
-        'Intense, urgent hunger that hits after a night out. Requires al pastor tacos without exception.',
     },
     {
       id: 3,
       palabra: 'Joya',
       meaningKey: 'joya',
-      significadoEs:
-        'Un puesto de comida excepcional que pocos conocen. Un tesoro escondido del barrio.',
-      significadoEn:
-        'An outstanding street food spot few people know about. A hidden neighborhood gem.',
     },
     {
       id: 4,
       palabra: 'Con copia',
       meaningKey: 'conCopia',
-      significadoEs:
-        'Pedir un taco con doble tortilla para que amarre y no se rompa con la grasa.',
-      significadoEn:
-        "Ordering a taco with a double tortilla so it holds together and doesn't break from the grease.",
     },
   ];
-
-  const getSignificado = (item: DiccionarioItem) => {
-    const fallback = locale === 'en' ? item.significadoEn : item.significadoEs;
-    try {
-      const value = t(`meanings.${item.meaningKey}`);
-      if (!value || value.includes('Albures.meanings.')) {
-        return fallback;
-      }
-      return value;
-    } catch {
-      return fallback;
-    }
-  };
 
   return (
     <section className="py-24 bg-zinc-950 relative overflow-hidden">
@@ -112,7 +81,7 @@ export const AlburesSection: React.FC = () => {
                       exit={{ opacity: 0, scale: 0.8 }}
                       className="text-zinc-300 text-sm leading-relaxed font-medium"
                     >
-                      {getSignificado(item)}
+                      {t(`meanings.${item.meaningKey}`)}
                     </motion.p>
                   ) : (
                     <motion.h3
