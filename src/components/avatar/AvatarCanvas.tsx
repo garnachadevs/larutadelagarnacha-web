@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import React from "react";
 import { AvatarConfig } from "./avatarConstants";
@@ -13,6 +14,7 @@ export default function AvatarCanvas({
   config,
   className = "w-48 h-48",
 }: AvatarCanvasProps) {
+  const t = useTranslations("Avatar");
   const getFilterStyle = (grados: number): React.CSSProperties => ({
     filter:
       grados !== 0
@@ -22,12 +24,14 @@ export default function AvatarCanvas({
 
   return (
     <div
+      role="img"
+      aria-label={t("preview")}
       className={`relative rounded-full overflow-hidden bg-white border border-neutral-200 ${className}`}
     >
       {config.cuerpo !== "none" && (
         <Image
           src={`/avatars/${config.cuerpo}.svg`}
-          alt="Cuerpo"
+          alt=""
           fill
           unoptimized
           sizes="192px"
@@ -39,7 +43,7 @@ export default function AvatarCanvas({
       {config.ropa !== "none" && (
         <Image
           src={`/avatars/${config.ropa}.svg`}
-          alt="Ropa"
+          alt=""
           fill
           unoptimized
           sizes="192px"
@@ -51,7 +55,7 @@ export default function AvatarCanvas({
       {config.cabello !== "none" && (
         <Image
           src={`/avatars/${config.cabello}.svg`}
-          alt="Cabello"
+          alt=""
           fill
           unoptimized
           sizes="192px"

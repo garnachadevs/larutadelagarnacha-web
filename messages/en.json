@@ -339,7 +339,21 @@
     "orderTypeTour": "Tour",
     "orderTypeMerch": "Merch Store",
     "statusCompleted": "completed",
-    "statusPending": "pending"
+    "statusPending": "pending",
+    "notProvided": "Not provided",
+    "saveFailed": "Changes could not be saved. Please try again.",
+    "sessionExpired": "Your session has expired. Sign in again.",
+    "profileSaved": "Profile saved.",
+    "avatarSaved": "Avatar saved.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "nameLabel": "Name",
+    "savingAvatar": "Saving avatar…",
+    "defaultName": "Garnachero",
+    "profileLoadError": "Your profile could not be loaded. Please try again later."
   },
   "ContentSection": {
     "title": "Latest videos from La Ruta",
@@ -558,5 +572,58 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "emailPlaceholder": "email@example.com"
+  },
+  "Avatar": {
+    "title": "Build your Garnachero",
+    "close": "Close avatar editor",
+    "save": "Save Garnachero",
+    "tint": "Tint:",
+    "colorOption": "Tint {value}°",
+    "preview": "Avatar preview",
+    "categories": {
+      "cuerpo": "Body",
+      "cabello": "Hair",
+      "ropa": "Clothing"
+    },
+    "options": {
+      "cuerpo": {
+        "avatar1": "Base 1"
+      },
+      "cabello": {
+        "cabello1": "Style 1",
+        "none": "No hair"
+      },
+      "ropa": {
+        "playera1": "T-shirt 1",
+        "none": "No clothing"
+      }
+    }
+  },
+  "Orders": {
+    "subtitle": "View your recorded reservations.",
+    "demoNotice": "Test environment: these reservations do not confirm payments, completed purchases or valid tickets.",
+    "empty": "There are no reservations on this page.",
+    "loadError": "Order history could not be loaded. Refresh the page to retry.",
+    "reference": "Order {id}",
+    "fullReference": "Full reference: {id}",
+    "status": {
+      "reservado": "Reserved",
+      "cancelado": "Canceled",
+      "expirado": "Expired",
+      "awaitingRelease": "Expired · awaiting release"
+    },
+    "expiresAt": "Expires: {date} (Mexico City)",
+    "closedAt": "Closed: {date} (Mexico City)",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "size": "Size {size}",
+    "oneSize": "One size",
+    "itemsUnavailable": "Items could not be displayed.",
+    "subtotal": "Reservation subtotal",
+    "viewReservation": "View active reservation",
+    "pagination": "History pages",
+    "page": "Page {page}",
+    "previous": "Previous",
+    "next": "Next"
   }
 }

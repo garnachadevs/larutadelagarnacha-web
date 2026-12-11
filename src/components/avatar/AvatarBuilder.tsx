@@ -1,5 +1,6 @@
 // src/components/avatar/AvatarBuilder.tsx
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -14,6 +15,7 @@ interface AvatarBuilderProps {
 }
 
 export default function AvatarBuilder({ initialConfig, onSave, onClose }: AvatarBuilderProps) {
+  const t = useTranslations("Avatar");
   const [config, setConfig] = useState<AvatarConfig>(initialConfig);
 
   return (
@@ -26,8 +28,8 @@ export default function AvatarBuilder({ initialConfig, onSave, onClose }: Avatar
       >
         {/* Cabecera */}
         <div className="flex justify-between items-center p-4 border-b border-neutral-100">
-          <h2 className="text-xl font-bold text-neutral-900">Arma tu Garnachero</h2>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-900 transition-colors">
+          <h2 className="text-xl font-bold text-neutral-900">{t("title")}</h2>
+          <button type="button" aria-label={t("close")} onClick={onClose} className="text-neutral-400 hover:text-neutral-900 transition-colors">
             ✕
           </button>
         </div>
@@ -43,10 +45,11 @@ export default function AvatarBuilder({ initialConfig, onSave, onClose }: Avatar
         {/* Footer y Guardado */}
         <div className="p-4 border-t border-neutral-100 bg-neutral-50">
           <button 
+            type="button"
             onClick={() => onSave(config)}
             className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition-colors shadow-lg shadow-orange-500/30"
           >
-            Guardar Garnachero
+            {t("save")}
           </button>
         </div>
       </motion.div>

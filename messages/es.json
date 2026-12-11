@@ -339,7 +339,21 @@
     "orderTypeTour": "Tour",
     "orderTypeMerch": "Tienda Merch",
     "statusCompleted": "completado",
-    "statusPending": "pendiente"
+    "statusPending": "pendiente",
+    "notProvided": "Sin registrar",
+    "saveFailed": "No fue posible guardar los cambios. Inténtalo nuevamente.",
+    "sessionExpired": "Tu sesión ha expirado. Inicia sesión nuevamente.",
+    "profileSaved": "Perfil guardado.",
+    "avatarSaved": "Avatar guardado.",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "saving": "Guardando…",
+    "saveChanges": "Guardar cambios",
+    "cancel": "Cancelar",
+    "nameLabel": "Nombre",
+    "savingAvatar": "Guardando avatar…",
+    "defaultName": "Garnachero",
+    "profileLoadError": "No fue posible cargar tu perfil. Inténtalo más tarde."
   },
   "ContentSection": {
     "title": "Últimos videos de La Ruta",
@@ -558,5 +572,58 @@
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "emailPlaceholder": "correo@ejemplo.com"
+  },
+  "Avatar": {
+    "title": "Arma tu Garnachero",
+    "close": "Cerrar editor de avatar",
+    "save": "Guardar Garnachero",
+    "tint": "Tinte:",
+    "colorOption": "Tinte {value}°",
+    "preview": "Vista previa de tu avatar",
+    "categories": {
+      "cuerpo": "Cuerpo",
+      "cabello": "Cabello",
+      "ropa": "Ropa"
+    },
+    "options": {
+      "cuerpo": {
+        "avatar1": "Base 1"
+      },
+      "cabello": {
+        "cabello1": "Estilo 1",
+        "none": "Sin cabello"
+      },
+      "ropa": {
+        "playera1": "Playera 1",
+        "none": "Sin ropa"
+      }
+    }
+  },
+  "Orders": {
+    "subtitle": "Consulta tus reservaciones registradas.",
+    "demoNotice": "Entorno de pruebas: estas reservaciones no acreditan pagos, compras definitivas ni boletos válidos.",
+    "empty": "No hay reservaciones en esta página.",
+    "loadError": "No se pudo cargar el historial. Actualiza la página para reintentar.",
+    "reference": "Pedido {id}",
+    "fullReference": "Referencia completa: {id}",
+    "status": {
+      "reservado": "Reservado",
+      "cancelado": "Cancelado",
+      "expirado": "Expirado",
+      "awaitingRelease": "Vencido · liberación pendiente"
+    },
+    "expiresAt": "Vence: {date} (CDMX)",
+    "closedAt": "Cierre: {date} (CDMX)",
+    "people": "{count, plural, one {# persona} other {# personas}}",
+    "units": "{count, plural, one {# unidad} other {# unidades}}",
+    "size": "Talla {size}",
+    "oneSize": "Única",
+    "itemsUnavailable": "No se pudieron mostrar los artículos.",
+    "subtotal": "Subtotal de la reservación",
+    "viewReservation": "Ver reserva activa",
+    "pagination": "Páginas del historial",
+    "page": "Página {page}",
+    "previous": "Anterior",
+    "next": "Siguiente"
   }
 }

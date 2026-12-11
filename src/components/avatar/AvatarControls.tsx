@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Image from 'next/image';
 import React, { useState } from "react";
 import {
@@ -17,6 +18,7 @@ export default function AvatarControls({
   config,
   onChange,
 }: AvatarControlsProps) {
+  const t = useTranslations("Avatar");
   const [pestañaActiva, setPestañaActiva] =
     useState<CategoriaAvatar>("cabello");
 
@@ -49,6 +51,7 @@ export default function AvatarControls({
           <button
             key={tab}
             type="button"
+            aria-pressed={pestañaActiva === tab}
             onClick={() => setPestañaActiva(tab)}
             className={`px-4 py-2 rounded-full text-sm font-semibold capitalize transition-colors ${
               pestañaActiva === tab
@@ -56,7 +59,7 @@ export default function AvatarControls({
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
             }`}
           >
-            {tab}
+            {t(`categories.${tab}`)}
           </button>
         ))}
       </div>
@@ -67,6 +70,7 @@ export default function AvatarControls({
           <button
             key={opt.id}
             type="button"
+            aria-pressed={config[pestañaActiva] === opt.id}
             onClick={() => manejarSeleccion(pestañaActiva, opt.id)}
             className={`p-2 rounded-xl border-2 transition-all ${
               config[pestañaActiva] === opt.id
@@ -84,12 +88,12 @@ export default function AvatarControls({
                   height={40}
                   unoptimized
                   className="w-full h-full object-contain"
-                  alt={opt.nombre}
+                  alt=""
                   />
               )}
             </div>
             <span className="text-[10px] text-neutral-600 truncate w-full text-center">
-              {opt.nombre}
+              {t(`options.${pestañaActiva}.${opt.id}`)}
             </span>
           </button>
         ))}
@@ -98,13 +102,15 @@ export default function AvatarControls({
       {/* Selector de Colores Dinámico */}
       <div className="px-4 py-3 flex items-center gap-3 bg-white">
         <span className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
-          Tinte:
+          {t("tint")}
         </span>
         <div className="flex gap-2">
           {COLORES_PRUEBA.map((color) => (
             <button
               key={color.valor}
               type="button"
+              aria-label={t("colorOption", { value: color.valor })}
+              aria-pressed={colorActual === color.valor}
               onClick={() => manejarColor(color.valor)}
               className={`w-8 h-8 rounded-full ${
                 color.valor === 0 ? "bg-neutral-200" : color.claseBg
