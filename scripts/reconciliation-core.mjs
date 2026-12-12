@@ -52,7 +52,7 @@ export async function reconcile({ seller, buyer, listAttempts, get, record, onEv
         const d = obj(await get(`/v1/payments/${id}`));
         const args = observationArgs(d, id, a.referencia_externa, seller, 'conciliacion');
         const saved = obj(await record(args));
-        if (saved.estado_aplicacion !== 'sin_aplicar' || !['nuevo','actualizado','duplicado','antiguo','conflicto'].includes(saved.resultado)) fail('DB_ERROR');
+        if (!['sin_aplicar','aplicado_prueba'].includes(saved.estado_aplicacion) || !['nuevo','actualizado','duplicado','antiguo','conflicto'].includes(saved.resultado)) fail('DB_ERROR');
         if (saved.resultado === 'nuevo') stats.new++;
         if (saved.resultado === 'actualizado') stats.updated++;
         if (saved.resultado === 'duplicado') stats.duplicate++;

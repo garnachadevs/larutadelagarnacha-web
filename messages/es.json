@@ -512,7 +512,7 @@
     "payment": "Pago",
     "reservationStatus": "Estado de la reserva",
     "multiple": "Hay varios pagos de prueba aprobados. No repitas el pago.",
-    "demoNotice": "Solo demostración. No se finaliza una venta, no se realiza envío ni se emite boleto válido. Las reservas siguen venciendo normalmente.",
+    "demoNotice": "Solo pruebas. No se realiza una venta real, envío ni emisión de boleto válido. Las reservas sin confirmar siguen venciendo normalmente.",
     "checkAgain": "Consultar nuevamente",
     "returnCheckout": "Volver al checkout",
     "status_approved": "Pago de prueba aprobado por Mercado Pago",
@@ -530,7 +530,9 @@
     "checking": "Consultando…",
     "recorded": "Pagos consultados en esta verificación: {count}",
     "discrepancy": "Pago registrado con datos que requieren revisión. No repitas el pago.",
-    "limit": "Hay demasiados registros para esta consulta de prueba. Requiere conciliación manual."
+    "limit": "Hay demasiados registros para esta consulta de prueba. Requiere conciliación manual.",
+    "reservation_confirmed_test": "Confirmado · prueba",
+    "confirmedTestNotice": "Confirmación de prueba registrada. El estado actual del pago se consulta por separado."
   },
   "Cart": {
     "open": "Abrir carrito",
@@ -708,7 +710,7 @@
   },
   "Orders": {
     "subtitle": "Consulta tus reservaciones registradas.",
-    "demoNotice": "Entorno de pruebas: estas reservaciones no acreditan pagos, compras definitivas ni boletos válidos.",
+    "demoNotice": "Entorno de pruebas: las reservas y confirmaciones no acreditan compras reales, envíos ni boletos válidos.",
     "empty": "No hay reservaciones en esta página.",
     "loadError": "No se pudo cargar el historial. Actualiza la página para reintentar.",
     "reference": "Pedido {id}",
@@ -717,7 +719,8 @@
       "reservado": "Reservado",
       "cancelado": "Cancelado",
       "expirado": "Expirado",
-      "awaitingRelease": "Vencido · liberación pendiente"
+      "awaitingRelease": "Vencido · liberación pendiente",
+      "confirmado_prueba": "Confirmado · prueba"
     },
     "expiresAt": "Vence: {date} (CDMX)",
     "closedAt": "Cierre: {date} (CDMX)",
@@ -731,7 +734,8 @@
     "pagination": "Páginas del historial",
     "page": "Página {page}",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "confirmedTestNotice": "Confirmación de prueba registrada. No acredita un envío, una compra real ni un boleto válido."
   },
   "CatalogLabels": {
     "colors": {

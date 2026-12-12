@@ -34,7 +34,11 @@ export function observationArgs(detail, id, reference, seller, origin) {
     p_vendedor_verificado: seller, p_comprador_observado: payer, p_origen: origin };
 }
 export function observationMatches(saved, args, seller, buyer, expected) {
-  return saved.estado_aplicacion === 'sin_aplicar' && ['nuevo','actualizado','duplicado'].includes(saved.resultado) &&
+  // Un pago aplicado sigue siendo observable; una devolucion o cambio posterior
+  // requiere revision, no una nueva confirmacion ni restitucion de inventario.
+  const applicationOk = saved.estado_aplicacion === 'sin_aplicar' ||
+    (saved.estado_aplicacion === 'aplicado_prueba' && args.p_estado === 'approved' && args.p_detalle === 'accredited');
+  return applicationOk && ['nuevo','actualizado','duplicado'].includes(saved.resultado) &&
     saved.importe_coincide === true && saved.moneda_coincide === true && saved.cuenta_coincide === true &&
     args.p_monto === expected && args.p_moneda === 'MXN' && args.p_cuenta === seller && args.p_comprador_observado === buyer &&
     typeof args.p_live_mode === 'boolean' && (args.p_estado === 'approved' ? saved.evidencia === 'registrada' : saved.evidencia === 'revision');

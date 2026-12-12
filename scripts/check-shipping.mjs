@@ -32,7 +32,7 @@ const attemptId = '00000000-0000-4000-8000-000000000003';
 const reference = `lrg-pay-${attemptId}`;
 const webhookUrl = 'https://test-tunnel.trycloudflare.com/api/webhooks/mercadopago';
 let order, delivery, lines, preference, attempt, payments, observed, failPost, sellerTags, env;
-let calls = 0, posts = 0, wrongNotificationUrl = false;
+let calls = 0, posts = 0, wrongNotificationUrl = false, applicationState = 'sin_aplicar';
 function reset(quant, tours, cost, total) {
   lines = [];
   if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
@@ -41,7 +41,7 @@ function reset(quant, tours, cost, total) {
   delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
   preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
   env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88', MERCADOPAGO_WEBHOOK_URL: webhookUrl };
-  calls = 0; posts = 0; wrongNotificationUrl = false;
+  calls = 0; posts = 0; wrongNotificationUrl = false; applicationState = 'sin_aplicar';
 }
 const db = {
   auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
@@ -82,7 +82,7 @@ const admin = {
       const prev = observed.get(a.p_id_pago);
       if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado, fecha_actualizacion_proveedor: a.p_actualizado });
       const row = observed.get(a.p_id_pago);
-      return { data: { estado_aplicacion: 'sin_aplicar', evidencia: a.p_comprador_observado === '88' && a.p_cuenta === '99' && a.p_moneda === 'MXN' && a.p_monto === attempt.monto_esperado_centavos && typeof a.p_live_mode === 'boolean' && a.p_estado === 'approved' && a.p_detalle === 'accredited' ? 'registrada' : 'revision', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+      return { data: { estado_aplicacion: applicationState, evidencia: a.p_comprador_observado === '88' && a.p_cuenta === '99' && a.p_moneda === 'MXN' && a.p_monto === attempt.monto_esperado_centavos && typeof a.p_live_mode === 'boolean' && a.p_estado === 'approved' && a.p_detalle === 'accredited' ? 'registrada' : 'revision', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
     }
     throw new Error(`Unexpected RPC ${name}`);
   },
@@ -244,3 +244,20 @@ reset(1,0,18000,60000); await mp.createDemoPreference(id); payments=[payment(600
 delete env.MERCADOPAGO_WEBHOOK_URL;
 assert.equal((await mp.inspectDemoPayment(id)).status,'approved');
 console.log('OK: 8 notification URL scenarios (validation, uncertain response, independent verification).');
+
+// Estado historico aplicado: no se crea otra preferencia ni se invoca confirmacion.
+reset(1,0,18000,60000); await mp.createDemoPreference(id);
+env.MERCADOPAGO_WEBHOOK_SECRET=secret;
+payments=[payment(60000)]; await mp.inspectDemoPayment(id);
+order.estado='confirmado_prueba'; applicationState='aplicado_prueba';
+assert.equal((await mp.inspectDemoPayment(id)).orderState,'confirmado_prueba');
+assert.equal((await mp.inspectDemoPayment(id)).status,'approved');
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'registrado');
+assert.equal(observed.size,1); assert.equal(posts,1);
+await assert.rejects(mp.createDemoPreference(id), /RESERVA_VENCIDA/); assert.equal(posts,1);
+payments=[payment(60000,{status:'refunded',status_detail:'refunded',date_last_updated:'2026-12-11T04:02:00Z'})];
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'revision');
+await assert.rejects(mp.inspectDemoPayment(id),/PAYMENT_DISCREPANCY/);
+assert.equal(observed.get('123').estado_proveedor,'refunded'); assert.equal(order.estado,'confirmado_prueba');
+applicationState='desconocido'; assert.equal((await post()).status,503);
+console.log('OK: 7 escenarios de compatibilidad con ventas de prueba aplicadas (consulta, webhook, nueva preferencia, reembolso y estado desconocido).');

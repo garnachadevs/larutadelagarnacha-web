@@ -512,7 +512,7 @@
     "payment": "Payment",
     "reservationStatus": "Reservation status",
     "multiple": "Multiple approved test payments found. Do not retry.",
-    "demoNotice": "Demo only. No sale is finalized, no real shipment or valid ticket is issued. Reservations still expire normally.",
+    "demoNotice": "Test only. No real sale, shipment or valid ticket is issued. Unconfirmed reservations still expire normally.",
     "checkAgain": "Check again",
     "returnCheckout": "Return to checkout",
     "status_approved": "Test payment approved by Mercado Pago",
@@ -530,7 +530,9 @@
     "checking": "Checking…",
     "recorded": "Payments checked in this verification: {count}",
     "discrepancy": "Payment recorded with data requiring review. Do not retry payment.",
-    "limit": "Too many records for this test lookup. Manual reconciliation is required."
+    "limit": "Too many records for this test lookup. Manual reconciliation is required.",
+    "reservation_confirmed_test": "Confirmed · test",
+    "confirmedTestNotice": "Test confirmation recorded. Current payment status is checked separately."
   },
   "Cart": {
     "open": "Open cart",
@@ -708,7 +710,7 @@
   },
   "Orders": {
     "subtitle": "View your recorded reservations.",
-    "demoNotice": "Test environment: these reservations do not confirm payments, completed purchases or valid tickets.",
+    "demoNotice": "Test environment: reservations and confirmations do not authorize real purchases, shipments or valid tickets.",
     "empty": "There are no reservations on this page.",
     "loadError": "Order history could not be loaded. Refresh the page to retry.",
     "reference": "Order {id}",
@@ -717,7 +719,8 @@
       "reservado": "Reserved",
       "cancelado": "Canceled",
       "expirado": "Expired",
-      "awaitingRelease": "Expired · awaiting release"
+      "awaitingRelease": "Expired · awaiting release",
+      "confirmado_prueba": "Confirmed · test"
     },
     "expiresAt": "Expires: {date} (Mexico City)",
     "closedAt": "Closed: {date} (Mexico City)",
@@ -731,7 +734,8 @@
     "pagination": "History pages",
     "page": "Page {page}",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "confirmedTestNotice": "Test confirmation recorded. This does not authorize a shipment, a real purchase or a valid ticket."
   },
   "CatalogLabels": {
     "colors": {

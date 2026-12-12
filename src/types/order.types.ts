@@ -16,7 +16,7 @@ export type OrderItem = {
 };
 export type ReservedOrder = {
   id: string;
-  estado: 'reservado' | 'cancelado' | 'expirado';
+  estado: 'reservado' | 'cancelado' | 'expirado' | 'confirmado_prueba';
   subtotal_centavos: number;
   fecha_expiracion: string;
   items: OrderItem[];

@@ -255,7 +255,7 @@ export async function observeDemoWebhook(id: string): Promise<'registrado' | 're
   if (attempt.modo !== 'prueba' || attempt.id_cuenta_proveedor !== seller || attempt.referencia_externa !== `lrg-pay-${attempt.id}` || attempt.referencia_externa !== reference || attempt.moneda !== 'MXN') throw new Error('ORDER_INVALID');
   const args = observationArgs(detail, paymentId, reference, seller, 'webhook');
   const saved = object(await rpc('registrar_pago_con_evidencia_prueba', args));
-  if (saved.estado_aplicacion !== 'sin_aplicar') throw new Error('DB_ERROR');
+  if (saved.estado_aplicacion !== 'sin_aplicar' && saved.estado_aplicacion !== 'aplicado_prueba') throw new Error('DB_ERROR');
   if (saved.resultado === 'antiguo' || saved.resultado === 'conflicto') return 'revision';
   if (!['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) throw new Error('DB_ERROR');
   return observationMatches(saved, args, seller, buyer, attempt.monto_esperado_centavos) ? 'registrado' : 'revision';

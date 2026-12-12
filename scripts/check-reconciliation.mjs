@@ -39,3 +39,11 @@ x=setup({saved:{resultado:'conflicto',evidencia:'revision'}}); assert.equal((awa
 x=setup({saved:{evidencia:undefined}}); assert.equal((await x.run()).review,1); additional++;
 x=setup({detail:{status:'pending',status_detail:'pending_waiting_payment'},saved:{evidencia:'revision'}}); assert.equal((await x.run()).review,0); additional++;
 console.log(`OK: ${additional}/${additional} comprobaciones adicionales de evidencia compartida.`);
+
+let applied=0;
+x=setup({saved:{estado_aplicacion:'aplicado_prueba'}}); assert.equal((await x.run()).review,0); const repeat=await x.run(); assert.equal(repeat.duplicate,1); assert.equal(repeat.errors,0); applied++;
+x=setup({detail:{status:'refunded',status_detail:'refunded'},saved:{estado_aplicacion:'aplicado_prueba'}}); const refunded=await x.run(); assert.equal(refunded.review,1); assert.equal(refunded.errors,0); applied++;
+x=setup({detail:{status:'pending'},saved:{estado_aplicacion:'aplicado_prueba'}}); assert.equal((await x.run()).review,1); applied++;
+x=setup({saved:{estado_aplicacion:'aplicado_prueba',evidencia:'revision'}}); assert.equal((await x.run()).review,1); applied++;
+x=setup({saved:{estado_aplicacion:'desconocido'}}); assert.equal((await x.run()).errors,1); applied++;
+console.log(`OK: ${applied}/${applied} escenarios de conciliacion de pagos aplicados.`);

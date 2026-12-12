@@ -21,6 +21,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
     {history.orders.map(order => {
       const overdue = order.estado === 'reservado' && Date.parse(order.fecha_expiracion) <= history.serverNow;
       const active = order.estado === 'reservado' && !overdue;
+      const confirmed = order.estado === 'confirmado_prueba';
       const status = overdue ? 'awaitingRelease' : order.estado;
       return <article key={order.id} className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -28,8 +29,9 @@ export default async function OrderHistoryList({ history, locale, compact = fals
             <h3 className="font-bold text-neutral-900">{t('reference', { id: order.id.slice(0, 8).toUpperCase() })}</h3>
             <p className="text-xs text-neutral-500">{formatTourDate(order.fecha_creacion, locale)}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${active ? 'bg-orange-100 text-orange-900' : 'bg-neutral-100 text-neutral-700'}`}>{t(`status.${status}`)}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${confirmed ? 'bg-emerald-100 text-emerald-900' : active ? 'bg-orange-100 text-orange-900' : 'bg-neutral-100 text-neutral-700'}`}>{t(`status.${status}`)}</span>
         </div>
+        {confirmed && <p className="mt-2 text-xs text-neutral-700">{t('confirmedTestNotice')}</p>}
         {active && <p className="mt-2 text-xs text-neutral-600">{t('expiresAt', { date: formatTourDate(order.fecha_expiracion, locale) })}</p>}
         {order.fecha_cierre && <p className="mt-2 text-xs text-neutral-600">{t('closedAt', { date: formatTourDate(order.fecha_cierre, locale) })}</p>}
         {!compact && <>
