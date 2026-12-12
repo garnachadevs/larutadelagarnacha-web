@@ -1,6 +1,6 @@
 import { providerId as pid, verifyTestSeller, observationArgs, observationMatches } from '../src/lib/payment-evidence.mjs';
 // Conciliacion de desarrollo: GET al proveedor y registro de observaciones.
-// No crea pagos, preferencias, ventas ni boletos.
+// Solo confirma mediante callback explicito para un pedido autorizado de prueba.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^\d{1,30}$/;
 export const MAX_ATTEMPTS = 50;
@@ -17,15 +17,16 @@ export function readConfig(env) {
 }
 export function safeError(e) {
   const code = e instanceof Error ? e.message : '';
-  return /^(?:TEST_CONFIG|MP_RESPONSE|MP_SELLER_NOT_TEST|ATTEMPT_INVALID|ATTEMPT_LIMIT|PAYMENT_LIMIT|DB_ERROR|MP_HTTP_[45]\d\d)$/.test(code) ? code : 'UNAVAILABLE';
+  return /^(?:TEST_CONFIG|MP_RESPONSE|MP_SELLER_NOT_TEST|ATTEMPT_INVALID|ATTEMPT_LIMIT|PAYMENT_LIMIT|AUTO_CONFIRM_DISABLED|DB_ERROR|MP_HTTP_[45]\d\d)$/.test(code) ? code : 'UNAVAILABLE';
 }
-export async function reconcile({ seller, buyer, listAttempts, get, record, onEvent = () => {}, shouldStop = () => false }) {
+export async function reconcile({ seller, buyer, listAttempts, get, record, confirm, strictAuto = false, onEvent = () => {}, shouldStop = () => false }) {
   const me = obj(await get('/users/me'));
   verifyTestSeller(me, seller);
   const attempts = await listAttempts();
   if (!Array.isArray(attempts)) fail('DB_ERROR');
   if (attempts.length > MAX_ATTEMPTS) fail('ATTEMPT_LIMIT');
   const stats = { attempts: 0, withoutPayments: 0, new: 0, updated: 0, duplicate: 0, review: 0, errors: 0, stopped: false };
+  if (confirm) Object.assign(stats, { confirmed: 0, alreadyConfirmed: 0, confirmationReview: 0 });
   for (const a of attempts) {
     if (shouldStop()) { stats.stopped = true; break; }
     stats.attempts++;
@@ -47,6 +48,10 @@ export async function reconcile({ seller, buyer, listAttempts, get, record, onEv
       }
       if (!ids.size) { stats.withoutPayments++; continue; }
       // Validar la lista completa antes de escribir; volver a consultar cada pago.
+      let candidate = null;
+      let approved = 0;
+      let hasReview = false;
+      let unresolvedOther = false;
       for (const id of ids) {
         if (shouldStop()) { stats.stopped = true; break; }
         const d = obj(await get(`/v1/payments/${id}`));
@@ -57,10 +62,32 @@ export async function reconcile({ seller, buyer, listAttempts, get, record, onEv
         if (saved.resultado === 'actualizado') stats.updated++;
         if (saved.resultado === 'duplicado') stats.duplicate++;
         const review = !observationMatches(saved, args, seller, buyer, a.monto_esperado_centavos);
-        if (review) stats.review++;
+        if (review) { stats.review++; hasReview = true; }
+        if (strictAuto && !['approved','rejected','cancelled'].includes(args.p_estado)) unresolvedOther = true;
+        if (args.p_estado === 'approved') {
+          approved++;
+          if (!review && args.p_detalle === 'accredited' && saved.evidencia === 'registrada') {
+            if (confirm && (typeof saved.id !== 'string' || !UUID.test(saved.id))) fail('DB_ERROR');
+            candidate = { id: saved.id, version: args.p_actualizado, payment: id };
+          }
+        }
         onEvent({ kind: review ? 'revision' : 'observacion', payment: id, result: saved.resultado });
       }
       if (stats.stopped) break;
+      // Primero observar TODA la lista. Nunca confirmar durante el bucle de registro.
+      if (confirm && approved > 0 && !shouldStop()) {
+        if (approved !== 1 || hasReview || unresolvedOther || !candidate) {
+          stats.confirmationReview++;
+          onEvent({ kind: 'confirmacion_revision', attempt: a.id, result: 'lote_no_elegible' });
+        } else {
+          const result = await confirm(candidate);
+          if (result === 'confirmado_prueba') stats.confirmed++;
+          else if (result === 'ya_confirmado') stats.alreadyConfirmed++;
+          else if (['revision_no_autorizado','revision_evidencia','revision_version','revision_datos','revision_multiple','revision_reserva_cerrada','revision_duplicado'].includes(result)) stats.confirmationReview++;
+          else fail('DB_ERROR');
+          onEvent({ kind: 'confirmacion', payment: candidate.payment, result });
+        }
+      }
     } catch (e) {
       stats.errors++;
       const code = safeError(e);
