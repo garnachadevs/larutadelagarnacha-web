@@ -28,7 +28,7 @@ async function main() {
     return data;
   }
   async function record(args) {
-    const { data, error } = await db.rpc('registrar_pago_observado', args);
+    const { data, error } = await db.rpc('registrar_pago_con_evidencia_prueba', args);
     if (error || !data) throw new Error('DB_ERROR');
     return data;
   }

@@ -1,4 +1,5 @@
 import 'server-only';
+import { providerId, amount, timestamp, verifyTestSeller, observationArgs, observationMatches } from './payment-evidence.mjs';
 import { createClient } from '@/utils/supabase/server';
 import { createCommerceClient } from '@/utils/supabase/commerce-client';
 
@@ -42,9 +43,7 @@ async function testSeller() {
   const { token, seller, buyer } = config();
   // No confiar en el prefijo APP_USR ni en el indicador local por sí solos.
   const me = await request('https://api.mercadolibre.com/users/me', token);
-  if (String(me.id) !== seller || !Array.isArray(me.tags) || !me.tags.includes('test_user')) {
-    throw new Error('MP_SELLER_NOT_TEST');
-  }
+  verifyTestSeller(me, seller);
   return { token, seller, buyer };
 }
 async function ownOrder(id: unknown) {
@@ -66,24 +65,6 @@ async function ownOrder(id: unknown) {
     || costo_envio_centavos < 0 || !Number.isSafeInteger(total_centavos)
     || total_centavos !== row.data.subtotal_centavos + costo_envio_centavos) throw new Error('ORDER_INVALID');
   return { db, userId: auth.data.user.id, order: { ...row.data, costo_envio_centavos, total_centavos } };
-}
-function providerId(value: unknown): string {
-  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('MP_RESPONSE');
-  if (typeof value !== 'number' && typeof value !== 'string') throw new Error('MP_RESPONSE');
-  const id = String(value);
-  if (!/^\d{1,30}$/.test(id)) throw new Error('MP_RESPONSE');
-  return id;
-}
-function amount(value: unknown): number {
-  if (typeof value === 'string' && /^\d+(?:\.\d{1,2})?$/.test(value)) value = Number(value);
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error('MP_RESPONSE');
-  const cents = Math.round(value * 100);
-  if (!Number.isSafeInteger(cents) || Math.abs(value - cents / 100) > 1e-8) throw new Error('MP_RESPONSE');
-  return cents;
-}
-function timestamp(value: unknown): string {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) throw new Error('MP_RESPONSE');
-  return value;
 }
 function preferenceId(value: unknown): string {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(value)) throw new Error('MP_RESPONSE');
@@ -215,7 +196,7 @@ export async function inspectDemoPayment(id: unknown) {
   const ids = new Set<string>();
   let discrepancy = false;
   // Evidencia del comprador obtenida de la API en esta consulta, no del navegador.
-  // No es una autorizacion persistente para aplicar pagos a ventas.
+  // El RPC conserva la evidencia; aun no autoriza confirmar ventas.
   const evidence = new Map<string, { updated: string; status: string; liveMode: boolean; cents: number; currency: string; collector: string }>();
   for (const row of result.results) {
     const summary = object(row);
@@ -224,30 +205,12 @@ export async function inspectDemoPayment(id: unknown) {
     if (ids.has(paymentId)) continue;
     const detail = await request(`${API}/v1/payments/${paymentId}`, token);
     if (detail.external_reference !== reference || providerId(detail.id) !== paymentId) throw new Error('MP_RESPONSE');
-    if (typeof detail.currency_id !== 'string' || !/^[A-Z]{3}$/.test(detail.currency_id)
-        || typeof detail.status !== 'string' || !/^[a-z_]{1,60}$/.test(detail.status)
-        || (detail.status_detail != null && (typeof detail.status_detail !== 'string' || detail.status_detail.length > 120))
-        || (detail.live_mode != null && typeof detail.live_mode !== 'boolean')) throw new Error('MP_RESPONSE');
-    const collector = providerId(detail.collector_id);
-    const cents = amount(detail.transaction_amount);
-    const updated = timestamp(detail.date_last_updated);
-    const payer = detail.payer && typeof detail.payer === 'object' && !Array.isArray(detail.payer) ? object(detail.payer) : {};
-    let payerId: string | null = null;
-    try { payerId = providerId(payer.id); } catch { /* Identidad desconocida: registrar sin verificar. */ }
-    const saved = object(await rpc('registrar_pago_observado', {
-      p_referencia: reference, p_id_pago: paymentId, p_cuenta: collector,
-      p_monto: cents, p_moneda: detail.currency_id, p_estado: detail.status,
-      p_detalle: detail.status_detail ?? null, p_live_mode: detail.live_mode ?? null,
-      p_actualizado: updated, p_aprobado: detail.date_approved == null ? null : timestamp(detail.date_approved),
-    }));
-    if (saved.importe_coincide !== true || saved.moneda_coincide !== true || saved.cuenta_coincide !== true) discrepancy = true;
-    // Checkout Pro puede devolver live_mode=true con cuentas ficticias.
-    // Ambos booleanos se admiten solo con comprador autorizado y vendedor test_user.
-    if (payerId !== buyer || typeof detail.live_mode !== 'boolean'
-        || !['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) {
+    const args = observationArgs(detail, paymentId, reference, seller, 'consulta');
+    const saved = object(await rpc('registrar_pago_con_evidencia_prueba', args));
+    if (!observationMatches(saved, args, seller, buyer, order.total_centavos) || typeof args.p_live_mode !== 'boolean') {
       discrepancy = true;
     } else {
-      evidence.set(paymentId, { updated, status: detail.status, liveMode: detail.live_mode, cents, currency: detail.currency_id, collector });
+      evidence.set(paymentId, { updated: args.p_actualizado, status: args.p_estado, liveMode: args.p_live_mode, cents: args.p_monto, currency: args.p_moneda, collector: args.p_cuenta });
     }
     ids.add(paymentId);
   }
@@ -274,7 +237,7 @@ export async function inspectDemoPayment(id: unknown) {
 
 // Solo invocado por el route handler tras verificar la firma. No requiere
 // cookies ni sesión de cliente: se correlaciona con una referencia local.
-// No crea preferencias, no confirma ventas y no guarda datos del comprador.
+// No crea preferencias, no confirma ventas y solo conserva el ID de comprador autorizado.
 export async function observeDemoWebhook(id: string): Promise<'registrado' | 'revision' | 'ignorado'> {
   config();
   const paymentId = providerId(id);
@@ -290,26 +253,10 @@ export async function observeDemoWebhook(id: string): Promise<'registrado' | 're
   if (!lookup.data) return 'ignorado';
   const attempt = lookup.data;
   if (attempt.modo !== 'prueba' || attempt.id_cuenta_proveedor !== seller || attempt.referencia_externa !== `lrg-pay-${attempt.id}` || attempt.referencia_externa !== reference || attempt.moneda !== 'MXN') throw new Error('ORDER_INVALID');
-  if (typeof detail.currency_id !== 'string' || !/^[A-Z]{3}$/.test(detail.currency_id)
-      || typeof detail.status !== 'string' || !/^[a-z_]{1,60}$/.test(detail.status)
-      || (detail.status_detail != null && (typeof detail.status_detail !== 'string' || detail.status_detail.length > 120))
-      || (detail.live_mode != null && typeof detail.live_mode !== 'boolean')) throw new Error('MP_RESPONSE');
-  const collector = providerId(detail.collector_id);
-  const cents = amount(detail.transaction_amount);
-  const updated = timestamp(detail.date_last_updated);
-  const payer = detail.payer && typeof detail.payer === 'object' && !Array.isArray(detail.payer) ? object(detail.payer) : {};
-  let payerId: string | null = null;
-  try { payerId = providerId(payer.id); } catch { /* No evidencia de identidad. */ }
-  const saved = object(await rpc('registrar_pago_observado', {
-    p_referencia: reference, p_id_pago: paymentId, p_cuenta: collector,
-    p_monto: cents, p_moneda: detail.currency_id, p_estado: detail.status,
-    p_detalle: detail.status_detail ?? null, p_live_mode: detail.live_mode ?? null,
-    p_actualizado: updated, p_aprobado: detail.date_approved == null ? null : timestamp(detail.date_approved),
-  }));
+  const args = observationArgs(detail, paymentId, reference, seller, 'webhook');
+  const saved = object(await rpc('registrar_pago_con_evidencia_prueba', args));
   if (saved.estado_aplicacion !== 'sin_aplicar') throw new Error('DB_ERROR');
-  if (saved.resultado === 'antiguo') return 'revision';
+  if (saved.resultado === 'antiguo' || saved.resultado === 'conflicto') return 'revision';
   if (!['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) throw new Error('DB_ERROR');
-  return saved.importe_coincide === true && saved.moneda_coincide === true && saved.cuenta_coincide === true
-      && cents === attempt.monto_esperado_centavos && detail.currency_id === 'MXN' && collector === seller
-      && payerId === buyer && typeof detail.live_mode === 'boolean' ? 'registrado' : 'revision';
+  return observationMatches(saved, args, seller, buyer, attempt.monto_esperado_centavos) ? 'registrado' : 'revision';
 }

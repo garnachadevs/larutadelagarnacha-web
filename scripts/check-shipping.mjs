@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import ts from 'typescript';
+import * as sharedEvidence from '../src/lib/payment-evidence.mjs';
 
 function load(relative, bindings = {}) {
   const source = readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
@@ -74,12 +75,14 @@ const admin = {
       assert.equal(a.p_intento_id, attemptId); attempt.estado_preferencia = a.p_estado; attempt.id_preferencia = a.p_preferencia;
       return { data: a.p_estado, error: null };
     }
-    if (name === 'registrar_pago_observado') {
+    if (name === 'registrar_pago_con_evidencia_prueba') {
+      assert.equal(a.p_vendedor_verificado, '99'); assert.ok(['consulta','webhook'].includes(a.p_origen));
+      assert.ok(a.p_comprador_observado === null || typeof a.p_comprador_observado === 'string');
       assert.equal(a.p_referencia, reference); assert.equal(typeof a.p_actualizado, 'string');
       const prev = observed.get(a.p_id_pago);
       if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado, fecha_actualizacion_proveedor: a.p_actualizado });
       const row = observed.get(a.p_id_pago);
-      return { data: { estado_aplicacion: 'sin_aplicar', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+      return { data: { estado_aplicacion: 'sin_aplicar', evidencia: a.p_comprador_observado === '88' && a.p_cuenta === '99' && a.p_moneda === 'MXN' && a.p_monto === attempt.monto_esperado_centavos && typeof a.p_live_mode === 'boolean' && a.p_estado === 'approved' && a.p_detalle === 'accredited' ? 'registrada' : 'revision', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
     }
     throw new Error(`Unexpected RPC ${name}`);
   },
@@ -88,7 +91,7 @@ const fakeFetch = async (raw, options) => {
   calls++;
   const url = new URL(raw);
   let result;
-  if (url.pathname === '/users/me') result = { id: 99, tags: sellerTags };
+  if (url.pathname === '/users/me') result = { id: 99, country_id: 'MX', tags: sellerTags };
   else if (url.pathname === '/checkout/preferences' && options.method === 'POST') {
     posts++; if (failPost) throw new Error('simulated timeout');
     const body = JSON.parse(options.body);
@@ -106,6 +109,7 @@ const fakeFetch = async (raw, options) => {
 const mp = load('src/lib/mercadopago-demo.ts', {
   require: name => {
     if (name === 'server-only') return {};
+    if (name === './payment-evidence.mjs') return sharedEvidence;
     if (name === '@/utils/supabase/server') return { createClient: async () => db };
     if (name === '@/utils/supabase/commerce-client') return { createCommerceClient: () => admin };
     throw new Error(`Unexpected import: ${name}`);

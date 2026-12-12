@@ -13,7 +13,8 @@ BEGIN
   SELECT count(*) INTO n_evid FROM public.evidencias_pago_prueba;
   SELECT count(*) INTO n_conf FROM public.confirmaciones_prueba;
   FOREACH rol IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
-    IF has_function_privilege(rol,'public.registrar_pago_con_evidencia_prueba(text,text,text,bigint,text,text,text,boolean,timestamptz,timestamptz,text,text,text)','EXECUTE')
+    IF has_function_privilege(rol,'public.registrar_pago_con_evidencia_prueba(text,text,text,bigint,text,text,text,boolean,timestamptz,timestamptz,text,text,text)','EXECUTE') IS DISTINCT FROM (rol='service_role')
+      OR has_function_privilege(rol,'public.registrar_pago_observado(text,text,text,bigint,text,text,text,boolean,timestamptz,timestamptz)','EXECUTE')
       OR has_function_privilege(rol,'public.confirmar_venta_prueba_interna(uuid,timestamptz)','EXECUTE')
       OR has_table_privilege(rol,'public.evidencias_pago_prueba','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
       OR has_table_privilege(rol,'public.cuentas_pago_prueba','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') THEN

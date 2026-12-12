@@ -1,3 +1,4 @@
+import { providerId as pid, verifyTestSeller, observationArgs, observationMatches } from '../src/lib/payment-evidence.mjs';
 // Conciliacion de desarrollo: GET al proveedor y registro de observaciones.
 // No crea pagos, preferencias, ventas ni boletos.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -7,21 +8,6 @@ export const MAX_PAYMENTS = 10;
 export const WINDOW_DAYS = 7;
 function fail(code) { throw new Error(code); }
 function obj(x) { if (!x || typeof x !== 'object' || Array.isArray(x)) fail('MP_RESPONSE'); return x; }
-function pid(x) {
-  if ((typeof x !== 'string' && typeof x !== 'number') || (typeof x === 'number' && !Number.isSafeInteger(x)) || !ID.test(String(x))) fail('MP_RESPONSE');
-  return String(x);
-}
-function timestamp(x) {
-  if (typeof x !== 'string' || !Number.isFinite(Date.parse(x)) || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(x)) fail('MP_RESPONSE');
-  return x;
-}
-function amount(x) {
-  if (typeof x === 'string' && /^\d+(?:\.\d{1,2})?$/.test(x)) x = Number(x);
-  if (typeof x !== 'number' || !Number.isFinite(x) || x < 0) fail('MP_RESPONSE');
-  const cents = Math.round(x * 100);
-  if (!Number.isSafeInteger(cents) || Math.abs(x - cents / 100) > 1e-8) fail('MP_RESPONSE');
-  return cents;
-}
 export function readConfig(env) {
   const seller = env.MERCADOPAGO_TEST_SELLER_ID?.trim();
   const buyer = env.MERCADOPAGO_TEST_BUYER_ID?.trim();
@@ -35,7 +21,7 @@ export function safeError(e) {
 }
 export async function reconcile({ seller, buyer, listAttempts, get, record, onEvent = () => {}, shouldStop = () => false }) {
   const me = obj(await get('/users/me'));
-  if (pid(me.id) !== seller || me.country_id !== 'MX' || !Array.isArray(me.tags) || !me.tags.includes('test_user')) fail('MP_SELLER_NOT_TEST');
+  verifyTestSeller(me, seller);
   const attempts = await listAttempts();
   if (!Array.isArray(attempts)) fail('DB_ERROR');
   if (attempts.length > MAX_ATTEMPTS) fail('ATTEMPT_LIMIT');
@@ -64,17 +50,13 @@ export async function reconcile({ seller, buyer, listAttempts, get, record, onEv
       for (const id of ids) {
         if (shouldStop()) { stats.stopped = true; break; }
         const d = obj(await get(`/v1/payments/${id}`));
-        if (pid(d.id) !== id || d.external_reference !== a.referencia_externa || typeof d.currency_id !== 'string' || !/^[A-Z]{3}$/.test(d.currency_id) || typeof d.status !== 'string' || !/^[a-z_]{1,60}$/.test(d.status) || (d.status_detail != null && (typeof d.status_detail !== 'string' || d.status_detail.length > 120)) || (d.live_mode != null && typeof d.live_mode !== 'boolean')) fail('MP_RESPONSE');
-        const collector = pid(d.collector_id);
-        const cents = amount(d.transaction_amount);
-        let payer = null;
-        try { payer = pid(d.payer?.id); } catch { /* sin evidencia del comprador */ }
-        const saved = obj(await record({ p_referencia: a.referencia_externa, p_id_pago: id, p_cuenta: collector, p_monto: cents, p_moneda: d.currency_id, p_estado: d.status, p_detalle: d.status_detail ?? null, p_live_mode: d.live_mode ?? null, p_actualizado: timestamp(d.date_last_updated), p_aprobado: d.date_approved == null ? null : timestamp(d.date_approved) }));
-        if (saved.estado_aplicacion !== 'sin_aplicar' || !['nuevo','actualizado','duplicado','antiguo'].includes(saved.resultado)) fail('DB_ERROR');
+        const args = observationArgs(d, id, a.referencia_externa, seller, 'conciliacion');
+        const saved = obj(await record(args));
+        if (saved.estado_aplicacion !== 'sin_aplicar' || !['nuevo','actualizado','duplicado','antiguo','conflicto'].includes(saved.resultado)) fail('DB_ERROR');
         if (saved.resultado === 'nuevo') stats.new++;
         if (saved.resultado === 'actualizado') stats.updated++;
         if (saved.resultado === 'duplicado') stats.duplicate++;
-        const review = saved.resultado === 'antiguo' || saved.importe_coincide !== true || saved.moneda_coincide !== true || saved.cuenta_coincide !== true || cents !== a.monto_esperado_centavos || d.currency_id !== 'MXN' || collector !== seller || payer !== buyer || typeof d.live_mode !== 'boolean';
+        const review = !observationMatches(saved, args, seller, buyer, a.monto_esperado_centavos);
         if (review) stats.review++;
         onEvent({ kind: review ? 'revision' : 'observacion', payment: id, result: saved.resultado });
       }

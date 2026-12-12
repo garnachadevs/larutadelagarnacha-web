@@ -12,7 +12,7 @@ BEGIN
     FOREACH f IN ARRAY ARRAY['public.iniciar_intento_pago(uuid,uuid,text)',
         'public.registrar_preferencia_pago(uuid,text,text)',
         'public.registrar_pago_observado(text,text,text,bigint,text,text,text,boolean,timestamptz,timestamptz)'] LOOP
-        IF NOT has_function_privilege('service_role',f,'EXECUTE') OR has_function_privilege('anon',f,'EXECUTE')
+        IF has_function_privilege('service_role',f,'EXECUTE') IS DISTINCT FROM (f NOT LIKE 'public.registrar_pago_observado(%') OR has_function_privilege('anon',f,'EXECUTE')
            OR has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION '01: permisos RPC incorrectos'; END IF;
         IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=f::regprocedure) THEN RAISE EXCEPTION '01: funcion no privilegiada'; END IF;
     END LOOP;
