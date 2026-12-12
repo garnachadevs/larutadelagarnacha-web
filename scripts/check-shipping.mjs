@@ -29,8 +29,9 @@ const id = '00000000-0000-4000-8000-000000000001';
 const owner = '00000000-0000-4000-8000-000000000002';
 const attemptId = '00000000-0000-4000-8000-000000000003';
 const reference = `lrg-pay-${attemptId}`;
+const webhookUrl = 'https://test-tunnel.trycloudflare.com/api/webhooks/mercadopago';
 let order, delivery, lines, preference, attempt, payments, observed, failPost, sellerTags, env;
-let calls = 0, posts = 0;
+let calls = 0, posts = 0, wrongNotificationUrl = false;
 function reset(quant, tours, cost, total) {
   lines = [];
   if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
@@ -38,8 +39,8 @@ function reset(quant, tours, cost, total) {
   order = { id, estado: 'reservado', moneda: 'MXN', subtotal_centavos: quant*42000+tours*155000, fecha_expiracion: new Date(Date.now()+600000).toISOString() };
   delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
   preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
-  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88' };
-  calls = 0; posts = 0;
+  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88', MERCADOPAGO_WEBHOOK_URL: webhookUrl };
+  calls = 0; posts = 0; wrongNotificationUrl = false;
 }
 const db = {
   auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
@@ -78,7 +79,7 @@ const admin = {
       const prev = observed.get(a.p_id_pago);
       if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado, fecha_actualizacion_proveedor: a.p_actualizado });
       const row = observed.get(a.p_id_pago);
-      return { data: { resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+      return { data: { estado_aplicacion: 'sin_aplicar', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
     }
     throw new Error(`Unexpected RPC ${name}`);
   },
@@ -92,6 +93,7 @@ const fakeFetch = async (raw, options) => {
     posts++; if (failPost) throw new Error('simulated timeout');
     const body = JSON.parse(options.body);
     preference = { ...body, id: '99-test-id', collector_id: 99, init_point: 'https://www.mercadopago.com.mx/checkout/test', items: body.items.map(i => ({ ...i, unit_price: i.unit_price.toFixed(2) })) };
+    if (wrongNotificationUrl) preference.notification_url = null;
     result = preference;
   } else if (url.pathname === '/checkout/preferences/99-test-id') result = preference;
   else if (url.pathname === '/v1/payments/search') {
@@ -117,6 +119,7 @@ for (const [quant, tours, cost, total] of [[1,0,18000,60000],[3,0,0,126000],[0,1
   assert.equal(preference.items.reduce((sum, item) => sum + Math.round(Number(item.unit_price)*100)*item.quantity, 0), total);
   assert.equal(preference.items.filter(item => item.id.startsWith('shipping-')).length, cost ? 1 : 0);
   assert.equal(preference.external_reference, reference);
+  assert.equal(preference.notification_url, webhookUrl);
   assert.equal(attempt.estado_preferencia, 'lista');
   await mp.createDemoPreference(id); assert.equal(posts, 1);
   payments = [payment(total)];
@@ -169,3 +172,71 @@ reset(1,0,18000,60000); await mp.createDemoPreference(id); payments=[payment(600
 payments=[payment(60000,{date_last_updated:'2026-12-11T03:00:00.000Z'})];
 await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/);
 console.log('OK: 10 additional test-account and stale-response checks.');
+
+// Receptor real y firma real; API y RPC simulados, sin llamadas externas.
+const crypto = await import('node:crypto');
+const sig = load('src/lib/mercadopago-webhook-signature.ts', {
+  require: name => { assert.equal(name, 'node:crypto'); return crypto; }, Buffer,
+});
+const secret = 'local-test-secret';
+const now = Date.now();
+const path = 'http://localhost/api/webhooks/mercadopago?data.id=123&type=payment';
+const reqId = 'test-request-1';
+function signed(ts = String(Math.floor(now / 1000)), id = '123', requestId = reqId) {
+  const hash = crypto.createHmac('sha256', secret).update(`id:${id};request-id:${requestId};ts:${ts};`).digest('hex');
+  return new Headers({ 'x-signature': `ts=${ts},v1=${hash}`, 'x-request-id': requestId });
+}
+assert.equal(sig.verifyWebhookSignature(new URL(path), signed(), secret, now), '123');
+assert.equal(sig.verifyWebhookSignature(new URL(path), signed(String(now)), secret, now), '123');
+for (const [url, headers, key] of [
+  [path, new Headers(), secret], [path, signed(), 'wrong-secret'],
+  [path.replace('123','124'), signed(), secret], [path+'&data.id=123', signed(), secret],
+  [path.replace('payment','merchant_order'), signed(), secret],
+  [path, signed(String(Math.floor((now-660000)/1000))), secret],
+  [path, signed(String(Math.floor((now+660000)/1000))), secret],
+  [path, new Headers({'x-signature': signed().get('x-signature')+',ts=123','x-request-id':reqId}), secret],
+  [path, new Headers({'x-signature':signed().get('x-signature'),'x-request-id':'different'}), secret],
+]) assert.equal(sig.verifyWebhookSignature(new URL(url), headers, key, now), null);
+console.log('OK: 11 webhook signature checks (seconds, milliseconds and rejected tampering).');
+const logs = [];
+const route = load('src/app/api/webhooks/mercadopago/route.ts', {
+  require: name => name === '@/lib/mercadopago-webhook-signature' ? sig : name === '@/lib/mercadopago-demo' ? mp : (()=>{throw new Error(name)})(),
+  process: { get env() { return env; } }, URL, Response,
+  console: { info: (...a)=>logs.push(a.at(-1)), warn: (...a)=>logs.push(a.at(-1)) },
+});
+const post = (headers = signed(), url = path) => route.POST(new Request(url, { method: 'POST', headers, body: '{"data":{"id":"999"}}' }));
+reset(1,0,18000,60000); await mp.createDemoPreference(id);
+env.MERCADOPAGO_WEBHOOK_SECRET=secret;
+payments=[payment(60000,{live_mode:true})];
+order.estado='expirado';
+const before=calls; assert.equal((await post(new Headers())).status,401); assert.equal(calls,before);
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'registrado'); assert.equal(observed.size,1);
+assert.equal((await post()).status,200); assert.equal(observed.size,1);
+assert.equal(order.estado,'expirado');
+payments=[payment(60000,{payer:{id:'77'},live_mode:true})];
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'revision');
+payments=[payment(59999,{date_last_updated:'2026-12-11T04:01:00Z'})];
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'revision');
+payments=[payment(60000,{external_reference:'lrg-demo-legacy'})];
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'ignorado');
+payments=[payment(60000)]; attempt=null;
+assert.equal((await post()).status,200); assert.equal(logs.at(-1),'ignorado');
+sellerTags=[]; assert.equal((await post()).status,503);
+env.NODE_ENV='production'; const beforeDisabled=calls; assert.equal((await post()).status,503); assert.equal(calls,beforeDisabled);
+env.NODE_ENV='development'; delete env.MERCADOPAGO_WEBHOOK_SECRET; assert.equal((await post()).status,503);
+console.log('OK: 10 webhook handler scenarios (registration, replay, discrepancies, unknown references and disabled mode).');
+
+// La URL se valida antes de reservar un intento o llamar al proveedor.
+for (const invalidUrl of [undefined, 'http://test-tunnel.trycloudflare.com/api/webhooks/mercadopago', 'https://localhost/api/webhooks/mercadopago', 'https://test-tunnel.trycloudflare.com.evil.example/api/webhooks/mercadopago', webhookUrl + '?secret=x', webhookUrl.replace('/mercadopago','/otro')]) {
+  reset(1,0,18000,60000); env.MERCADOPAGO_WEBHOOK_URL = invalidUrl;
+  await assert.rejects(mp.createDemoPreference(id), /MP_CONFIG/);
+  assert.equal(calls,0); assert.equal(attempt,null);
+}
+reset(1,0,18000,60000); wrongNotificationUrl = true;
+await assert.rejects(mp.createDemoPreference(id), /PREFERENCIA_INCIERTA/);
+assert.equal(attempt.estado_preferencia,'incierta'); assert.equal(posts,1);
+await assert.rejects(mp.createDemoPreference(id), /PREFERENCIA_INCIERTA/); assert.equal(posts,1);
+reset(1,0,18000,60000); await mp.createDemoPreference(id); payments=[payment(60000)];
+delete env.MERCADOPAGO_WEBHOOK_URL;
+assert.equal((await mp.inspectDemoPayment(id)).status,'approved');
+console.log('OK: 8 notification URL scenarios (validation, uncertain response, independent verification).');

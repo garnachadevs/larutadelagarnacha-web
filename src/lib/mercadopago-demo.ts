@@ -17,6 +17,14 @@ function config() {
   if (!token || !seller || !buyer || !/^\d{1,30}$/.test(seller) || !/^\d{1,30}$/.test(buyer) || seller === buyer) throw new Error('MP_CONFIG');
   return { token, seller, buyer };
 }
+// Solo túneles temporales de desarrollo. No se acepta una URL del navegador.
+function testNotificationUrl(): string {
+  const raw = process.env.MERCADOPAGO_WEBHOOK_URL?.trim();
+  if (!raw || raw.length > 248 || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/api\/webhooks\/mercadopago$/.test(raw)) {
+    throw new Error('MP_CONFIG');
+  }
+  return raw;
+}
 async function request(url: string, token: string, body?: Json): Promise<Json> {
   const response = await fetch(url, {
     method: body ? 'POST' : 'GET',
@@ -99,6 +107,7 @@ export function demoError(error: unknown): string {
 }
 export async function createDemoPreference(id: unknown) {
   config();
+  const notificationUrl = testNotificationUrl();
   const { db, order, userId } = await ownOrder(id);
   if (order.estado !== 'reservado' || Date.parse(order.fecha_expiracion) - Date.now() < 60000) throw new Error('RESERVA_VENCIDA');
   const lines = await db.from('pedido_items').select('id,nombre_es,cantidad,precio_unitario_centavos,talla').eq('pedido_id', order.id).order('id');
@@ -165,10 +174,12 @@ export async function createDemoPreference(id: unknown) {
     if (Date.parse(expiration) - Date.now() < 60000) throw new Error('RESERVA_VENCIDA');
     const pref = await request(`${API}/checkout/preferences`, token, {
       items, external_reference: reference, expires: true,
+      notification_url: notificationUrl,
       expiration_date_from: new Date().toISOString(),
       expiration_date_to: new Date(expiration).toISOString(),
       payment_methods: { excluded_payment_types: [{ id: 'ticket' }, { id: 'atm' }], installments: 1 },
     });
+    if (pref.notification_url !== notificationUrl) throw new Error('MP_RESPONSE');
     validated = validatePreference(pref);
     const state = await rpc('registrar_preferencia_pago', { p_intento_id: attemptId, p_estado: 'lista', p_preferencia: validated.prefId });
     if (state !== 'lista') throw new Error('DB_ERROR');
@@ -259,4 +270,46 @@ export async function inspectDemoPayment(id: unknown) {
   const selected = approved[0] ?? matches[0];
   const latest = await ownOrder(order.id);
   return { ...empty, orderState: latest.order.estado, status: selected?.estado_proveedor ?? 'not_found', paymentId: selected?.id_pago_proveedor ?? '', multiple: approved.length > 1, recorded: ids.size };
+}
+
+// Solo invocado por el route handler tras verificar la firma. No requiere
+// cookies ni sesión de cliente: se correlaciona con una referencia local.
+// No crea preferencias, no confirma ventas y no guarda datos del comprador.
+export async function observeDemoWebhook(id: string): Promise<'registrado' | 'revision' | 'ignorado'> {
+  config();
+  const paymentId = providerId(id);
+  const { token, seller, buyer } = await testSeller();
+  const detail = await request(`${API}/v1/payments/${paymentId}`, token);
+  if (providerId(detail.id) !== paymentId) throw new Error('MP_RESPONSE');
+  const reference = detail.external_reference;
+  if (typeof reference !== 'string' || !reference.startsWith('lrg-pay-') || !UUID.test(reference.slice(8))) return 'ignorado';
+  const db = createCommerceClient();
+  const lookup = await db.from('intentos_pago').select('id,referencia_externa,monto_esperado_centavos,moneda,id_cuenta_proveedor,modo')
+    .eq('referencia_externa', reference).maybeSingle();
+  if (lookup.error) throw new Error('DB_ERROR');
+  if (!lookup.data) return 'ignorado';
+  const attempt = lookup.data;
+  if (attempt.modo !== 'prueba' || attempt.id_cuenta_proveedor !== seller || attempt.referencia_externa !== `lrg-pay-${attempt.id}` || attempt.referencia_externa !== reference || attempt.moneda !== 'MXN') throw new Error('ORDER_INVALID');
+  if (typeof detail.currency_id !== 'string' || !/^[A-Z]{3}$/.test(detail.currency_id)
+      || typeof detail.status !== 'string' || !/^[a-z_]{1,60}$/.test(detail.status)
+      || (detail.status_detail != null && (typeof detail.status_detail !== 'string' || detail.status_detail.length > 120))
+      || (detail.live_mode != null && typeof detail.live_mode !== 'boolean')) throw new Error('MP_RESPONSE');
+  const collector = providerId(detail.collector_id);
+  const cents = amount(detail.transaction_amount);
+  const updated = timestamp(detail.date_last_updated);
+  const payer = detail.payer && typeof detail.payer === 'object' && !Array.isArray(detail.payer) ? object(detail.payer) : {};
+  let payerId: string | null = null;
+  try { payerId = providerId(payer.id); } catch { /* No evidencia de identidad. */ }
+  const saved = object(await rpc('registrar_pago_observado', {
+    p_referencia: reference, p_id_pago: paymentId, p_cuenta: collector,
+    p_monto: cents, p_moneda: detail.currency_id, p_estado: detail.status,
+    p_detalle: detail.status_detail ?? null, p_live_mode: detail.live_mode ?? null,
+    p_actualizado: updated, p_aprobado: detail.date_approved == null ? null : timestamp(detail.date_approved),
+  }));
+  if (saved.estado_aplicacion !== 'sin_aplicar') throw new Error('DB_ERROR');
+  if (saved.resultado === 'antiguo') return 'revision';
+  if (!['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) throw new Error('DB_ERROR');
+  return saved.importe_coincide === true && saved.moneda_coincide === true && saved.cuenta_coincide === true
+      && cents === attempt.monto_esperado_centavos && detail.currency_id === 'MXN' && collector === seller
+      && payerId === buyer && typeof detail.live_mode === 'boolean' ? 'registrado' : 'revision';
 }
