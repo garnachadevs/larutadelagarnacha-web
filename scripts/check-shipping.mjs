@@ -24,10 +24,23 @@ assert.equal(remainingForFreeShipping(84000, rule), 16001);
 assert.equal(remainingForFreeShipping(126000, rule), 0);
 console.log('OK: 11 checks of shipping estimates and strict threshold.');
 
+// Isolated integration of the payment adapter and the RPC contract.
 const id = '00000000-0000-4000-8000-000000000001';
 const owner = '00000000-0000-4000-8000-000000000002';
-let order, delivery, lines, preference, payment;
-let calls = 0;
+const attemptId = '00000000-0000-4000-8000-000000000003';
+const reference = `lrg-pay-${attemptId}`;
+let order, delivery, lines, preference, attempt, payments, observed, failPost, sellerTags, env;
+let calls = 0, posts = 0;
+function reset(quant, tours, cost, total) {
+  lines = [];
+  if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
+  if (tours) lines.push({ id: 'tour', nombre_es: 'Tour', cantidad: tours, precio_unitario_centavos: 155000, talla: null });
+  order = { id, estado: 'reservado', moneda: 'MXN', subtotal_centavos: quant*42000+tours*155000, fecha_expiracion: new Date(Date.now()+600000).toISOString() };
+  delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
+  preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
+  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99' };
+  calls = 0; posts = 0;
+}
 const db = {
   auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
   from(table) {
@@ -39,16 +52,52 @@ const db = {
     return builder;
   },
 };
+const admin = {
+  from(table) {
+    let exclude = false;
+    const builder = {
+      select() { return builder; }, eq() { return builder; }, order() { return builder; },
+      not() { exclude = true; return builder; },
+      async maybeSingle() { assert.equal(table, 'intentos_pago'); return { data: attempt, error: null }; },
+      async limit(n) { assert.equal(table, 'pagos'); return { data: [...observed.values()].filter(p => !exclude || !['rejected','cancelled'].includes(p.estado_proveedor)).slice(0,n), error: null }; },
+    }; return builder;
+  },
+  async rpc(name, a) {
+    if (name === 'iniciar_intento_pago') {
+      assert.equal(a.p_usuario_id, owner); assert.equal(a.p_pedido_id, id); assert.equal(a.p_cuenta, '99');
+      if (attempt) return { data: { ...attempt, crear: false }, error: null };
+      attempt = { id: attemptId, referencia_externa: reference, monto_esperado_centavos: delivery.total_centavos, moneda: 'MXN', estado_preferencia: 'creando', id_preferencia: null, fecha_expiracion: order.fecha_expiracion, id_cuenta_proveedor: '99', modo: 'prueba' };
+      return { data: { ...attempt, crear: true }, error: null };
+    }
+    if (name === 'registrar_preferencia_pago') {
+      assert.equal(a.p_intento_id, attemptId); attempt.estado_preferencia = a.p_estado; attempt.id_preferencia = a.p_preferencia;
+      return { data: a.p_estado, error: null };
+    }
+    if (name === 'registrar_pago_observado') {
+      assert.equal(a.p_referencia, reference); assert.equal(typeof a.p_actualizado, 'string');
+      const prev = observed.get(a.p_id_pago);
+      if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado });
+      const row = observed.get(a.p_id_pago);
+      return { data: { importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+    }
+    throw new Error(`Unexpected RPC ${name}`);
+  },
+};
 const fakeFetch = async (raw, options) => {
   calls++;
   const url = new URL(raw);
   let result;
-  if (url.pathname === '/users/me') result = { id: 99, tags: ['test_user'] };
-  else if (url.pathname === '/checkout/preferences') {
-    preference = JSON.parse(options.body);
-    result = { collector_id: 99, external_reference: preference.external_reference, init_point: 'https://www.mercadopago.com.mx/checkout/test' };
-  } else if (url.pathname === '/v1/payments/search') result = { results: [payment] };
-  else if (url.pathname === '/v1/payments/123') result = payment;
+  if (url.pathname === '/users/me') result = { id: 99, tags: sellerTags };
+  else if (url.pathname === '/checkout/preferences' && options.method === 'POST') {
+    posts++; if (failPost) throw new Error('simulated timeout');
+    const body = JSON.parse(options.body);
+    preference = { ...body, id: '99-test-id', collector_id: 99, init_point: 'https://www.mercadopago.com.mx/checkout/test', items: body.items.map(i => ({ ...i, unit_price: i.unit_price.toFixed(2) })) };
+    result = preference;
+  } else if (url.pathname === '/checkout/preferences/99-test-id') result = preference;
+  else if (url.pathname === '/v1/payments/search') {
+    assert.equal(url.searchParams.get('external_reference'), reference);
+    result = { results: payments, paging: { total: payments.length } };
+  } else if (/^\/v1\/payments\/\d+$/.test(url.pathname)) result = payments.find(p => String(p.id) === url.pathname.split('/').at(-1));
   else throw new Error('Unexpected mock URL');
   return { ok: true, json: async () => result };
 };
@@ -56,33 +105,53 @@ const mp = load('src/lib/mercadopago-demo.ts', {
   require: name => {
     if (name === 'server-only') return {};
     if (name === '@/utils/supabase/server') return { createClient: async () => db };
+    if (name === '@/utils/supabase/commerce-client') return { createCommerceClient: () => admin };
     throw new Error(`Unexpected import: ${name}`);
   },
-  process: { env: { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99' } },
-  fetch: fakeFetch, URL, URLSearchParams, AbortSignal, console,
+  process: { get env() { return env; } }, fetch: fakeFetch, URL, URLSearchParams, AbortSignal, console,
 });
+const payment = (total, extra = {}) => ({ id: 123, collector_id: 99, currency_id: 'MXN', external_reference: reference, transaction_amount: total/100, status: 'approved', status_detail: 'accredited', live_mode: false, date_last_updated: '2026-12-11T04:00:00.000Z', date_approved: '2026-12-11T04:00:00.000Z', ...extra });
 for (const [quant, tours, cost, total] of [[1,0,18000,60000],[3,0,0,126000],[0,1,0,155000],[1,1,18000,215000],[1,1,0,197000]]) {
-  lines = [];
-  if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
-  if (tours) lines.push({ id: 'tour', nombre_es: 'Tour', cantidad: tours, precio_unitario_centavos: 155000, talla: null });
-  order = { id, estado: 'reservado', moneda: 'MXN', subtotal_centavos: quant*42000+tours*155000, fecha_expiracion: new Date(Date.now()+600000).toISOString() };
-  delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
+  reset(quant,tours,cost,total);
   await mp.createDemoPreference(id);
-  assert.equal(preference.items.reduce((sum, item) => sum + Math.round(item.unit_price*100)*item.quantity, 0), total);
+  assert.equal(preference.items.reduce((sum, item) => sum + Math.round(Number(item.unit_price)*100)*item.quantity, 0), total);
   assert.equal(preference.items.filter(item => item.id.startsWith('shipping-')).length, cost ? 1 : 0);
-  assert.equal(preference.external_reference, `lrg-demo-${id}`);
-  payment = { id: 123, collector_id: 99, currency_id: 'MXN', external_reference: preference.external_reference, transaction_amount: total/100, status: 'approved' };
+  assert.equal(preference.external_reference, reference);
+  assert.equal(attempt.estado_preferencia, 'lista');
+  await mp.createDemoPreference(id); assert.equal(posts, 1);
+  payments = [payment(total)];
   const verified = await mp.inspectDemoPayment(id);
-  assert.equal(verified.status, 'approved');
-  assert.equal(verified.cents, total);
-  payment = { ...payment, transaction_amount: (total-1)/100 };
-  assert.equal((await mp.inspectDemoPayment(id)).status, 'not_found');
+  assert.equal(verified.status, 'approved'); assert.equal(verified.cents, total); assert.equal(observed.size,1);
+  await mp.inspectDemoPayment(id); assert.equal(observed.size,1);
+  await assert.rejects(mp.createDemoPreference(id), /PAYMENT_ALREADY_OBSERVED/);
+  order.estado = 'expirado';
+  assert.equal((await mp.inspectDemoPayment(id)).orderState, 'expirado');
 }
-const before = calls;
-delivery = null;
-await assert.rejects(mp.createDemoPreference(id), /PEDIDO_LEGADO/);
-assert.equal(calls, before);
-delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: 18000, total_centavos: order.subtotal_centavos };
-await assert.rejects(mp.createDemoPreference(id), /ORDER_INVALID/);
-assert.equal(calls, before);
-console.log('OK: 5 mocked payment scenarios, wrong amounts rejected, legacy and inconsistent orders blocked.');
+console.log('OK: 5 checkout totals, preference reuse, payment observation and late lookup.');
+reset(1,0,18000,60000);
+await mp.createDemoPreference(id); payments = [payment(59999)];
+await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/); assert.equal(observed.size,1);
+reset(1,0,18000,60000);
+await mp.createDemoPreference(id); payments = [payment(60000,{live_mode:true})];
+await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/); assert.equal(observed.size,1);
+reset(1,0,18000,60000);
+await mp.createDemoPreference(id); payments = [payment(60000,{id:123}),payment(60000,{id:124})];
+assert.equal((await mp.inspectDemoPayment(id)).multiple,true); assert.equal(observed.size,2);
+reset(1,0,18000,60000);
+failPost = true; await assert.rejects(mp.createDemoPreference(id), /PREFERENCIA_INCIERTA/);
+assert.equal(attempt.estado_preferencia, 'incierta'); failPost=false;
+await assert.rejects(mp.createDemoPreference(id), /PREFERENCIA_INCIERTA/); assert.equal(posts,1);
+reset(1,0,18000,60000);
+const parallel = await Promise.allSettled([mp.createDemoPreference(id),mp.createDemoPreference(id)]);
+assert.equal(posts,1); assert.ok(parallel.some(p => p.status==='fulfilled'));
+reset(1,0,18000,60000); sellerTags=[];
+await assert.rejects(mp.createDemoPreference(id), /MP_SELLER_NOT_TEST/); assert.equal(posts,0);
+reset(1,0,18000,60000); env.NODE_ENV='production';
+await assert.rejects(mp.createDemoPreference(id), /DISABLED/); assert.equal(calls,0);
+reset(1,0,18000,60000); delivery=null;
+await assert.rejects(mp.createDemoPreference(id), /PEDIDO_LEGADO/); assert.equal(calls,0);
+reset(1,0,18000,60000); delivery.total_centavos=42000;
+await assert.rejects(mp.createDemoPreference(id), /ORDER_INVALID/); assert.equal(calls,0);
+reset(1,0,18000,60000); order=null;
+await assert.rejects(mp.createDemoPreference(id), /NOT_FOUND/); assert.equal(calls,0);
+console.log('OK: 10 additional mocked scenarios (discrepancies, multiple approvals, uncertainty, concurrency, environment, legacy, inconsistent and missing orders).');

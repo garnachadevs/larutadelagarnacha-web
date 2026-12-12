@@ -497,7 +497,11 @@
     "error": "No se pudo preparar el pago de prueba",
     "verify": "Verificar resultado en Mercado Pago",
     "returnNotice": "Regresa a esta pestaña al terminar. Verifica antes de cancelar o iniciar otro pago. Esta demo no descuenta inventario definitivo.",
-    "heading": "Mercado Pago · Pago de prueba"
+    "heading": "Mercado Pago · Pago de prueba",
+    "preferenceProcessing": "La preferencia se está preparando. No inicies otra solicitud de pago.",
+    "preferenceUncertain": "No se pudo confirmar la creación de la preferencia. No repitas el pago; requiere revisión.",
+    "preferenceFailed": "La preferencia no está disponible. Requiere revisión.",
+    "paymentObserved": "Ya hay un pago registrado que requiere revisión. Consulta el resultado antes de volver a pagar."
   },
   "PaymentResult": {
     "mode": "MODO DE PRUEBA",
@@ -521,7 +525,12 @@
     "reservation_reserved": "Reservado",
     "reservation_cancelled": "Cancelado",
     "reservation_expired": "Expirado",
-    "reservation_unknown": "Desconocido"
+    "reservation_unknown": "Desconocido",
+    "verifyHeading": "Consultar y registrar pago de prueba",
+    "checking": "Consultando…",
+    "recorded": "Pagos consultados en esta verificación: {count}",
+    "discrepancy": "Pago registrado con datos que requieren revisión. No repitas el pago.",
+    "limit": "Hay demasiados registros para esta consulta de prueba. Requiere conciliación manual."
   },
   "Cart": {
     "open": "Abrir carrito",

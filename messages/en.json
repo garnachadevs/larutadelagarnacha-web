@@ -497,7 +497,11 @@
     "error": "Could not prepare test payment",
     "verify": "Verify payment with Mercado Pago",
     "returnNotice": "Return to this tab after paying. Verify before cancelling or starting another payment. This demo does not settle inventory.",
-    "heading": "Mercado Pago · Test checkout"
+    "heading": "Mercado Pago · Test checkout",
+    "preferenceProcessing": "The preference is being prepared. Do not start another payment request.",
+    "preferenceUncertain": "Preference creation could not be confirmed. Do not retry payment; review is required.",
+    "preferenceFailed": "The preference is unavailable. Review is required.",
+    "paymentObserved": "A recorded payment requires review. Check the result before paying again."
   },
   "PaymentResult": {
     "mode": "TEST MODE",
@@ -521,7 +525,12 @@
     "reservation_reserved": "Reserved",
     "reservation_cancelled": "Cancelled",
     "reservation_expired": "Expired",
-    "reservation_unknown": "Unknown"
+    "reservation_unknown": "Unknown",
+    "verifyHeading": "Check and record test payment",
+    "checking": "Checking…",
+    "recorded": "Payments checked in this verification: {count}",
+    "discrepancy": "Payment recorded with data requiring review. Do not retry payment.",
+    "limit": "Too many records for this test lookup. Manual reconciliation is required."
   },
   "Cart": {
     "open": "Open cart",

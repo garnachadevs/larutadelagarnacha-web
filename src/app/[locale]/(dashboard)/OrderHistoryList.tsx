@@ -12,6 +12,8 @@ export default async function OrderHistoryList({ history, locale, compact = fals
   const t = await getTranslations({ locale, namespace: 'Orders' });
   const shipping = await getTranslations({ locale, namespace: 'Shipping' });
   const labels = await getTranslations({ locale, namespace: 'CatalogLabels' });
+  const payment = await getTranslations({ locale, namespace: 'Payment' });
+  const testPayments = process.env.NODE_ENV === 'development' && process.env.MERCADOPAGO_TEST_MODE === 'true';
   const money = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code' });
   if (history.loadError) return <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-800">{t('loadError')}</p>;
   if (!history.orders.length) return <p className="rounded-2xl bg-neutral-50 p-5 text-sm text-neutral-600">{t('empty')}</p>;
@@ -54,6 +56,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
           <div className="flex justify-between gap-2"><span>{shipping('shipping')}</span><span>{order.pedido_entregas.metodo === 'sin_envio' ? shipping('notApplicable') : order.pedido_entregas.costo_envio_centavos === 0 ? shipping('free') : money.format(order.pedido_entregas.costo_envio_centavos / 100)}</span></div>
           <div className="flex justify-between gap-2 font-bold"><span>{shipping('total')}</span><span>{money.format(order.pedido_entregas.total_centavos / 100)}</span></div>
         </div> : <p className="mt-2 text-xs text-neutral-500">{shipping('legacyHistory')}</p>}
+        {!compact && testPayments && order.pedido_entregas && <Link prefetch={false} href={`/${locale}/checkout/success?order=${encodeURIComponent(order.id)}`} className="mt-3 block text-sm font-semibold text-sky-700 hover:underline">{payment('verify')}</Link>}
         {active && <Link href={`/${locale}/checkout`} className="mt-3 inline-block text-sm font-semibold text-orange-700 hover:underline">{t('viewReservation')}</Link>}
       </article>;
     })}
