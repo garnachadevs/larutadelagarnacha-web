@@ -38,7 +38,7 @@ function reset(quant, tours, cost, total) {
   order = { id, estado: 'reservado', moneda: 'MXN', subtotal_centavos: quant*42000+tours*155000, fecha_expiracion: new Date(Date.now()+600000).toISOString() };
   delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
   preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
-  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99' };
+  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88' };
   calls = 0; posts = 0;
 }
 const db = {
@@ -76,9 +76,9 @@ const admin = {
     if (name === 'registrar_pago_observado') {
       assert.equal(a.p_referencia, reference); assert.equal(typeof a.p_actualizado, 'string');
       const prev = observed.get(a.p_id_pago);
-      if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado });
+      if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado, fecha_actualizacion_proveedor: a.p_actualizado });
       const row = observed.get(a.p_id_pago);
-      return { data: { importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+      return { data: { resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
     }
     throw new Error(`Unexpected RPC ${name}`);
   },
@@ -110,7 +110,7 @@ const mp = load('src/lib/mercadopago-demo.ts', {
   },
   process: { get env() { return env; } }, fetch: fakeFetch, URL, URLSearchParams, AbortSignal, console,
 });
-const payment = (total, extra = {}) => ({ id: 123, collector_id: 99, currency_id: 'MXN', external_reference: reference, transaction_amount: total/100, status: 'approved', status_detail: 'accredited', live_mode: false, date_last_updated: '2026-12-11T04:00:00.000Z', date_approved: '2026-12-11T04:00:00.000Z', ...extra });
+const payment = (total, extra = {}) => ({ id: 123, collector_id: 99, payer: { id: '88' }, currency_id: 'MXN', external_reference: reference, transaction_amount: total/100, status: 'approved', status_detail: 'accredited', live_mode: false, date_last_updated: '2026-12-11T04:00:00.000Z', date_approved: '2026-12-11T04:00:00.000Z', ...extra });
 for (const [quant, tours, cost, total] of [[1,0,18000,60000],[3,0,0,126000],[0,1,0,155000],[1,1,18000,215000],[1,1,0,197000]]) {
   reset(quant,tours,cost,total);
   await mp.createDemoPreference(id);
@@ -133,7 +133,7 @@ await mp.createDemoPreference(id); payments = [payment(59999)];
 await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/); assert.equal(observed.size,1);
 reset(1,0,18000,60000);
 await mp.createDemoPreference(id); payments = [payment(60000,{live_mode:true})];
-await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/); assert.equal(observed.size,1);
+assert.equal((await mp.inspectDemoPayment(id)).status,'approved'); assert.equal(observed.size,1); assert.equal(observed.get('123').live_mode_proveedor,true);
 reset(1,0,18000,60000);
 await mp.createDemoPreference(id); payments = [payment(60000,{id:123}),payment(60000,{id:124})];
 assert.equal((await mp.inspectDemoPayment(id)).multiple,true); assert.equal(observed.size,2);
@@ -155,3 +155,17 @@ await assert.rejects(mp.createDemoPreference(id), /ORDER_INVALID/); assert.equal
 reset(1,0,18000,60000); order=null;
 await assert.rejects(mp.createDemoPreference(id), /NOT_FOUND/); assert.equal(calls,0);
 console.log('OK: 10 additional mocked scenarios (discrepancies, multiple approvals, uncertainty, concurrency, environment, legacy, inconsistent and missing orders).');
+
+// Only the explicitly authorized test buyer is accepted, irrespective of live_mode.
+for (const extra of [{payer:{id:'77'},live_mode:true},{payer:{id:'77'},live_mode:false},{payer:null},{payer:{}},{live_mode:null},{collector_id:77},{currency_id:'USD'}]) {
+  reset(1,0,18000,60000); await mp.createDemoPreference(id); payments=[payment(60000,extra)];
+  await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/); assert.equal(observed.size,1);
+}
+reset(1,0,18000,60000); delete env.MERCADOPAGO_TEST_BUYER_ID;
+await assert.rejects(mp.createDemoPreference(id), /MP_CONFIG/); assert.equal(calls,0);
+reset(1,0,18000,60000); env.MERCADOPAGO_TEST_BUYER_ID='99';
+await assert.rejects(mp.createDemoPreference(id), /MP_CONFIG/); assert.equal(calls,0);
+reset(1,0,18000,60000); await mp.createDemoPreference(id); payments=[payment(60000)]; await mp.inspectDemoPayment(id);
+payments=[payment(60000,{date_last_updated:'2026-12-11T03:00:00.000Z'})];
+await assert.rejects(mp.inspectDemoPayment(id), /PAYMENT_DISCREPANCY/);
+console.log('OK: 10 additional test-account and stale-response checks.');

@@ -12,9 +12,10 @@ function object(value: unknown): Json {
 function config() {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
   const seller = process.env.MERCADOPAGO_TEST_SELLER_ID?.trim();
+  const buyer = process.env.MERCADOPAGO_TEST_BUYER_ID?.trim();
   if (process.env.NODE_ENV !== 'development' || process.env.MERCADOPAGO_TEST_MODE !== 'true') throw new Error('DISABLED');
-  if (!token || !seller || !/^\d+$/.test(seller)) throw new Error('MP_CONFIG');
-  return { token, seller };
+  if (!token || !seller || !buyer || !/^\d{1,30}$/.test(seller) || !/^\d{1,30}$/.test(buyer) || seller === buyer) throw new Error('MP_CONFIG');
+  return { token, seller, buyer };
 }
 async function request(url: string, token: string, body?: Json): Promise<Json> {
   const response = await fetch(url, {
@@ -30,13 +31,13 @@ async function request(url: string, token: string, body?: Json): Promise<Json> {
   return object(await response.json());
 }
 async function testSeller() {
-  const { token, seller } = config();
+  const { token, seller, buyer } = config();
   // No confiar en el prefijo APP_USR ni en el indicador local por sí solos.
   const me = await request('https://api.mercadolibre.com/users/me', token);
   if (String(me.id) !== seller || !Array.isArray(me.tags) || !me.tags.includes('test_user')) {
     throw new Error('MP_SELLER_NOT_TEST');
   }
-  return { token, seller };
+  return { token, seller, buyer };
 }
 async function ownOrder(id: unknown) {
   if (typeof id !== 'string' || !UUID.test(id)) throw new Error('NOT_FOUND');
@@ -189,7 +190,7 @@ export async function inspectDemoPayment(id: unknown) {
   if (lookup.error) throw new Error('DB_ERROR');
   if (!lookup.data) return empty;
   const attempt = lookup.data;
-  const { token, seller } = await testSeller();
+  const { token, seller, buyer } = await testSeller();
   if (attempt.id_cuenta_proveedor !== seller || attempt.monto_esperado_centavos !== order.total_centavos || attempt.moneda !== 'MXN'
       || attempt.modo !== 'prueba' || attempt.referencia_externa !== `lrg-pay-${attempt.id}`) throw new Error('ORDER_INVALID');
   const reference = attempt.referencia_externa;
@@ -202,6 +203,9 @@ export async function inspectDemoPayment(id: unknown) {
   if (paging.total !== result.results.length) throw new Error('MP_RESPONSE');
   const ids = new Set<string>();
   let discrepancy = false;
+  // Evidencia del comprador obtenida de la API en esta consulta, no del navegador.
+  // No es una autorizacion persistente para aplicar pagos a ventas.
+  const evidence = new Map<string, { updated: string; status: string; liveMode: boolean; cents: number; currency: string; collector: string }>();
   for (const row of result.results) {
     const summary = object(row);
     if (summary.external_reference !== reference) throw new Error('MP_RESPONSE');
@@ -213,21 +217,42 @@ export async function inspectDemoPayment(id: unknown) {
         || typeof detail.status !== 'string' || !/^[a-z_]{1,60}$/.test(detail.status)
         || (detail.status_detail != null && (typeof detail.status_detail !== 'string' || detail.status_detail.length > 120))
         || (detail.live_mode != null && typeof detail.live_mode !== 'boolean')) throw new Error('MP_RESPONSE');
+    const collector = providerId(detail.collector_id);
+    const cents = amount(detail.transaction_amount);
+    const updated = timestamp(detail.date_last_updated);
+    const payer = detail.payer && typeof detail.payer === 'object' && !Array.isArray(detail.payer) ? object(detail.payer) : {};
+    let payerId: string | null = null;
+    try { payerId = providerId(payer.id); } catch { /* Identidad desconocida: registrar sin verificar. */ }
     const saved = object(await rpc('registrar_pago_observado', {
-      p_referencia: reference, p_id_pago: paymentId, p_cuenta: providerId(detail.collector_id),
-      p_monto: amount(detail.transaction_amount), p_moneda: detail.currency_id, p_estado: detail.status,
+      p_referencia: reference, p_id_pago: paymentId, p_cuenta: collector,
+      p_monto: cents, p_moneda: detail.currency_id, p_estado: detail.status,
       p_detalle: detail.status_detail ?? null, p_live_mode: detail.live_mode ?? null,
-      p_actualizado: timestamp(detail.date_last_updated), p_aprobado: detail.date_approved == null ? null : timestamp(detail.date_approved),
+      p_actualizado: updated, p_aprobado: detail.date_approved == null ? null : timestamp(detail.date_approved),
     }));
     if (saved.importe_coincide !== true || saved.moneda_coincide !== true || saved.cuenta_coincide !== true) discrepancy = true;
+    // Checkout Pro puede devolver live_mode=true con cuentas ficticias.
+    // Ambos booleanos se admiten solo con comprador autorizado y vendedor test_user.
+    if (payerId !== buyer || typeof detail.live_mode !== 'boolean'
+        || !['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) {
+      discrepancy = true;
+    } else {
+      evidence.set(paymentId, { updated, status: detail.status, liveMode: detail.live_mode, cents, currency: detail.currency_id, collector });
+    }
     ids.add(paymentId);
   }
   // Leer el estado persistido, no una respuesta antigua que el RPC haya ignorado.
-  const rows = await db.from('pagos').select('id_pago_proveedor,estado_proveedor,monto_observado_centavos,moneda_observada,id_cuenta_observada,live_mode_proveedor')
+  const rows = await db.from('pagos').select('id_pago_proveedor,estado_proveedor,monto_observado_centavos,moneda_observada,id_cuenta_observada,live_mode_proveedor,fecha_actualizacion_proveedor')
     .eq('intento_id', attempt.id).order('fecha_actualizacion_proveedor', { ascending: false }).limit(11);
   if (rows.error || !rows.data) throw new Error('DB_ERROR');
   if (rows.data.length > 10) throw new Error('PAYMENT_LIMIT');
-  const matches = rows.data.filter(p => p.monto_observado_centavos === order.total_centavos && p.moneda_observada === 'MXN' && p.id_cuenta_observada === seller && p.live_mode_proveedor === false);
+  const matches = rows.data.filter(p => {
+    const e = evidence.get(p.id_pago_proveedor);
+    return e !== undefined && p.monto_observado_centavos === order.total_centavos
+      && p.monto_observado_centavos === e.cents && p.moneda_observada === 'MXN' && p.moneda_observada === e.currency
+      && p.id_cuenta_observada === seller && p.id_cuenta_observada === e.collector
+      && p.live_mode_proveedor === e.liveMode && p.estado_proveedor === e.status
+      && Date.parse(p.fecha_actualizacion_proveedor) === Date.parse(e.updated);
+  });
   if (rows.data.length !== ids.size || rows.data.some(p => !ids.has(p.id_pago_proveedor))) throw new Error('MP_RESPONSE');
   if (discrepancy || matches.length !== rows.data.length) throw new Error('PAYMENT_DISCREPANCY');
   const approved = matches.filter(p => p.estado_proveedor === 'approved');
