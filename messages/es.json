@@ -450,7 +450,9 @@
     "nameLabel": "Nombre",
     "savingAvatar": "Guardando avatar…",
     "defaultName": "Garnachero",
-    "profileLoadError": "No fue posible cargar tu perfil. Inténtalo más tarde."
+    "profileLoadError": "No fue posible cargar tu perfil. Inténtalo más tarde.",
+    "myTickets": "Mis boletos",
+    "accessControl": "Control de acceso"
   },
   "ContentSection": {
     "title": "Últimos videos de La Ruta",
@@ -735,7 +737,8 @@
     "page": "Página {page}",
     "previous": "Anterior",
     "next": "Siguiente",
-    "confirmedTestNotice": "Confirmación de prueba registrada. No acredita un envío, una compra real ni un boleto válido."
+    "confirmedTestNotice": "Confirmación de prueba registrada. No acredita un envío, una compra real ni un boleto válido.",
+    "viewTickets": "Ver mis boletos"
   },
   "CatalogLabels": {
     "colors": {
@@ -802,5 +805,71 @@
     "pickupNotice": "Toda la mercancía del pedido se entregará durante la sesión seleccionada, sin costo de envío.",
     "pickupUnavailable": "La sesión seleccionada ya no permite recoger mercancía. Actualiza el checkout y elige otra sesión o envío a domicilio.",
     "pickupCartHint": "Si tu sesión permite entrega de mercancía, podrás elegir recogerla durante el tour en el checkout."
+  },
+  "Tickets": {
+    "title": "Mis boletos",
+    "subtitle": "Tus boletos individuales para los tours",
+    "test": "Boletos de prueba local. Sin validez para tours reales.",
+    "back": "Volver a mis boletos",
+    "orders": "Mis pedidos",
+    "view": "Ver boletos",
+    "empty": "Todavía no tienes boletos disponibles.",
+    "error": "No fue posible consultar los boletos. Intenta nuevamente.",
+    "active": "Boleto activo",
+    "used": "Boleto utilizado",
+    "cancelled": "Boleto cancelado",
+    "unavailable": "Código QR no disponible",
+    "ticketNumber": "Boleto {number} de {total}",
+    "ticketLabel": "Boleto {number}",
+    "person": "Acceso para una persona",
+    "private": "Mantén tu código QR en privado.",
+    "reference": "Pedido {id}",
+    "localTime": "{time} · CDMX"
+  },
+  "AccessControl": {
+    "staff": "Acceso de colaboradores",
+    "title": "Control de acceso",
+    "subtitle": "Tus sesiones asignadas",
+    "test": "Entorno de prueba local. Sin accesos reales.",
+    "error": "No fue posible consultar las sesiones.",
+    "empty": "No tienes sesiones autorizadas",
+    "account": "Mi cuenta",
+    "refresh": "Actualizar asistencia",
+    "ends": "Finaliza: {date} · CDMX",
+    "attendance": "Asistentes registrados",
+    "progress": "Asistencia",
+    "open": "Acceso abierto",
+    "closed": "Acceso cerrado",
+    "Scanner": {
+      "title": "Escáner QR",
+      "stopCamera": "Detener cámara",
+      "startCamera": "Activar cámara",
+      "selectImage": "Seleccionar imagen QR",
+      "verifying": "Verificando boleto…",
+      "results": {
+        "acceso_autorizado": "Acceso autorizado",
+        "ya_utilizado": "Este boleto ya fue utilizado",
+        "codigo_invalido": "Boleto no válido para esta sesión",
+        "fuera_de_horario": "Fuera del horario de acceso",
+        "sin_autorizacion": "No tienes autorización",
+        "origen_no_permitido": "Origen de conexión no permitido.",
+        "acceso_suspendido": "Acceso suspendido",
+        "error_validacion": "No fue posible verificar el boleto. Intenta nuevamente.",
+        "error_camara": "Cámara no disponible. Revisa los permisos y la conexión segura.",
+        "sin_qr": "No se encontró un QR legible en la imagen.",
+        "formato_invalido": "Código QR inválido"
+      },
+      "sound": "Sonido",
+      "soundOn": "Activado",
+      "soundOff": "Desactivado",
+      "soundUnavailable": "Sonido no disponible. Puedes continuar usando los avisos visuales.",
+      "scanNext": "Escanear siguiente boleto",
+      "verifyOutcome": "Comprueba el estado del boleto antes de permitir la entrada."
+    },
+    "selectedSession": "Sesión seleccionada para control de acceso",
+    "chooseSession": "Selecciona el horario que atenderás antes de escanear los boletos.",
+    "selectSession": "Seleccionar esta sesión",
+    "changeSession": "Cambiar sesión",
+    "invalidSession": "Sesión no disponible o no autorizada. Selecciona una de tus sesiones."
   }
 }

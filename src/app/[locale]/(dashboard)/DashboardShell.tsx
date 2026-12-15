@@ -4,13 +4,17 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { User, Package, LogOut } from 'lucide-react';
+import { User, Package, LogOut, Ticket, ScanLine } from 'lucide-react';
 import { logout } from '@/app/actions/auth';
 
 export default function DashboardLayout({
   children,
+  showTickets = false,
+  showAccess = false,
 }: {
   children: React.ReactNode;
+  showTickets?: boolean;
+  showAccess?: boolean;
 }) {
   const t = useTranslations('AccountPage');
   const locale = useLocale();
@@ -22,6 +26,14 @@ export default function DashboardLayout({
     normalizedPath === '/mi-cuenta' || normalizedPath.startsWith('/mi-cuenta/');
   const isOrdersActive =
     normalizedPath === '/mis-pedidos' || normalizedPath.startsWith('/mis-pedidos/');
+
+  const isTicketsActive =
+    normalizedPath === '/mis-boletos' ||
+    normalizedPath.startsWith('/mis-boletos/');
+
+  const isAccessActive =
+    normalizedPath === '/control-acceso' ||
+    normalizedPath.startsWith('/control-acceso/');
 
   return (
     <div className="min-h-screen bg-neutral-50 pt-28 pb-20 px-4 sm:px-6 lg:px-8 font-sans">
@@ -58,6 +70,37 @@ export default function DashboardLayout({
                 <Package className="w-4 h-4 shrink-0" />
                 <span>{t('myOrders')}</span>
               </Link>
+              {showTickets && (
+                <Link
+                  prefetch={false}
+                  href={`/${locale}/mis-boletos`}
+                  aria-current={isTicketsActive ? 'page' : undefined}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-colors ${
+                    isTicketsActive
+                      ? 'bg-orange-50 text-orange-500'
+                      : 'text-zinc-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <Ticket className="w-4 h-4 shrink-0" />
+                  <span>{t('myTickets')}</span>
+                </Link>
+              )}
+
+              {showAccess && (
+                <Link
+                  prefetch={false}
+                  href={`/${locale}/control-acceso`}
+                  aria-current={isAccessActive ? 'page' : undefined}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-colors ${
+                    isAccessActive
+                      ? 'bg-orange-50 text-orange-500'
+                      : 'text-zinc-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <ScanLine className="w-4 h-4 shrink-0" />
+                  <span>{t('accessControl')}</span>
+                </Link>
+              )}
             </nav>
           </div>
 

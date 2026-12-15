@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Ticket } from 'lucide-react';
+import { isLocalAuthTest } from '@/lib/auth-captcha';
 import { getTranslations } from 'next-intl/server';
 import { formatTourDate } from '@/lib/tour-display';
 import { colorLabel, sizeLabel } from '@/lib/catalog-display';
@@ -22,6 +24,11 @@ export default async function OrderHistoryList({ history, locale, compact = fals
       const overdue = order.estado === 'reservado' && Date.parse(order.fecha_expiracion) <= history.serverNow;
       const active = order.estado === 'reservado' && !overdue;
       const confirmed = order.estado === 'confirmado_prueba';
+
+      const hasTickets =
+        isLocalAuthTest() &&
+        confirmed &&
+        order.pedido_items.some(item => item.tipo === 'tour');
       const status = overdue ? 'awaitingRelease' : order.estado;
       return <article key={order.id} className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -59,6 +66,16 @@ export default async function OrderHistoryList({ history, locale, compact = fals
           <div className="flex justify-between gap-2 font-bold text-neutral-900"><span>{shipping('total')}</span><span>{money.format(order.pedido_entregas.total_centavos / 100)}</span></div>
         </div> : <p className="mt-2 text-xs text-neutral-500">{shipping('legacyHistory')}</p>}
         {!compact && testPayments && order.pedido_entregas && <Link prefetch={false} href={`/${locale}/checkout/success?order=${encodeURIComponent(order.id)}`} className="mt-3 block text-sm font-semibold text-sky-700 hover:underline">{payment('verify')}</Link>}
+        {hasTickets && (
+          <Link
+            prefetch={false}
+            href={`/${locale}/mis-boletos?pedido=${encodeURIComponent(order.id)}`}
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white hover:bg-orange-600"
+          >
+            <Ticket className="h-4 w-4" />
+            {t('viewTickets')}
+          </Link>
+        )}
         {active && <Link href={`/${locale}/checkout`} className="mt-3 inline-block text-sm font-semibold text-orange-700 hover:underline">{t('viewReservation')}</Link>}
       </article>;
     })}

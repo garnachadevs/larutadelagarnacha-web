@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
-import { readCaptchaToken } from '@/lib/auth-captcha';
+import { readCaptchaToken, isLocalAuthTest } from '@/lib/auth-captcha';
 
 export async function login(formData: FormData) {
   const locale = formData.get('locale') === 'en' ? 'en' : 'es';
@@ -10,7 +10,9 @@ export async function login(formData: FormData) {
   const password = formData.get('password');
   const captchaToken = readCaptchaToken(formData);
 
-  if (!captchaToken) redirect(`/${locale}/login?error=captcha`);
+  if (!captchaToken && !isLocalAuthTest()) {
+    redirect(`/${locale}/login?error=captcha`);
+  }
   if (typeof email !== 'string' || typeof password !== 'string' ||
       !email.trim() || !password || email.length > 254 || password.length > 1024) {
     redirect(`/${locale}/login?error=1`);
@@ -18,7 +20,9 @@ export async function login(formData: FormData) {
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
-    email: email.trim(), password, options: { captchaToken },
+    email: email.trim(),
+    password,
+    options: captchaToken ? { captchaToken } : undefined,
   });
   if (error) {
     console.error('[LOGIN]', { status: error.status, code: error.code });

@@ -26,12 +26,12 @@ function testNotificationUrl(): string {
   }
   return raw;
 }
-async function request(url: string, token: string, body?: Json): Promise<Json> {
+async function request(url: string, token: string, body?: Json, signal?: AbortSignal): Promise<Json> {
   const response = await fetch(url, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
-    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
+    cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
   });
   if (!response.ok) {
     console.warn('Mercado Pago demo HTTP', response.status, new URL(url).pathname);
@@ -171,6 +171,56 @@ export async function createDemoPreference(id: unknown) {
   await ensureStillReserved();
   return validated.url;
 }
+// Confirmacion web de prueba opt-in. La ventana y las reglas transaccionales
+// siguen siendo responsabilidad del RPC de la migracion 01100.
+// El camino rapido solo acepta una operacion; los lotes se concilian por el worker.
+type WebCandidate = { id: string; version: string; payment: string };
+function webCandidate(saved: Json, args: ReturnType<typeof observationArgs>): WebCandidate | null {
+  if (args.p_estado !== 'approved' || args.p_detalle !== 'accredited' || saved.evidencia !== 'registrada' ||
+      typeof saved.id !== 'string' || !UUID.test(saved.id)) return null;
+  return { id: saved.id, version: args.p_actualizado, payment: args.p_id_pago };
+}
+async function tryWebConfirmation(candidate: WebCandidate | null, reference: string, token: string,
+  origin: 'consulta' | 'webhook', snapshot?: Json): Promise<'confirmado_prueba' | 'ya_confirmado' | 'revision' | null> {
+  if (!candidate || process.env.NODE_ENV !== 'development' || process.env.MERCADOPAGO_TEST_MODE !== 'true' ||
+      process.env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST !== 'true') return null;
+  // Presupuesto adicional compartido para no alargar innecesariamente el webhook.
+  // Una cancelacion HTTP no garantiza que PostgreSQL no haya hecho COMMIT.
+  const signal = AbortSignal.timeout(5000);
+  const db = createCommerceClient();
+  try {
+    const gate = await db.rpc('ventana_confirmacion_automatica_prueba').abortSignal(signal);
+    if (gate.error) throw new Error('DB_ERROR');
+    if (gate.data == null) return null;
+    const window = object(gate.data);
+    if (typeof window.desde !== 'string' || typeof window.hasta !== 'string' ||
+        !Number.isFinite(Date.parse(window.desde)) || !Number.isFinite(Date.parse(window.hasta)) ||
+        Date.parse(window.desde) >= Date.parse(window.hasta)) throw new Error('DB_ERROR');
+    const query = new URLSearchParams({ external_reference: reference, sort: 'date_created', criteria: 'desc', limit: '10', offset: '0' });
+    const result = snapshot ?? await request(`${API}/v1/payments/search?${query}`, token, undefined, signal);
+    const paging = object(result.paging);
+    if (paging.total !== 1 || !Array.isArray(result.results) || result.results.length !== 1) return 'revision';
+    const only = object(result.results[0]);
+    if (only.external_reference !== reference || providerId(only.id) !== candidate.payment || only.status !== 'approved' ||
+        Date.parse(timestamp(only.date_last_updated)) !== Date.parse(candidate.version)) return 'revision';
+    if (signal.aborted) throw new Error('UNAVAILABLE');
+    const confirmed = await db.rpc('confirmar_venta_automatica_prueba', {
+      p_pago_id: candidate.id, p_version: candidate.version,
+    }).abortSignal(signal);
+    if (confirmed.error) throw new Error('DB_ERROR');
+    if (confirmed.data === 'confirmado_prueba' || confirmed.data === 'ya_confirmado') {
+      console.info('Mercado Pago confirmacion prueba:', origin, confirmed.data, candidate.payment);
+      return confirmed.data;
+    }
+    if (['revision_no_autorizado','revision_evidencia','revision_version','revision_datos','revision_multiple','revision_reserva_cerrada','revision_duplicado'].includes(String(confirmed.data))) return 'revision';
+    throw new Error('DB_ERROR');
+  } catch {
+    // El registro anterior ya es persistente. El worker reconsulta y recupera
+    // incluso cuando el resultado de la confirmacion fue incierto.
+    console.warn('Mercado Pago confirmacion prueba: diferida a conciliacion', origin, candidate.payment);
+    return 'revision';
+  }
+}
 export async function inspectDemoPayment(id: unknown) {
   config();
   const { order } = await ownOrder(id);
@@ -196,7 +246,8 @@ export async function inspectDemoPayment(id: unknown) {
   const ids = new Set<string>();
   let discrepancy = false;
   // Evidencia del comprador obtenida de la API en esta consulta, no del navegador.
-  // El RPC conserva la evidencia; aun no autoriza confirmar ventas.
+  // El RPC conserva la evidencia antes de cualquier intento de confirmar.
+  let candidate: WebCandidate | null = null;
   const evidence = new Map<string, { updated: string; status: string; liveMode: boolean; cents: number; currency: string; collector: string }>();
   for (const row of result.results) {
     const summary = object(row);
@@ -210,6 +261,7 @@ export async function inspectDemoPayment(id: unknown) {
     if (!observationMatches(saved, args, seller, buyer, order.total_centavos) || typeof args.p_live_mode !== 'boolean') {
       discrepancy = true;
     } else {
+      if (result.results.length === 1) candidate = webCandidate(saved, args);
       evidence.set(paymentId, { updated: args.p_actualizado, status: args.p_estado, liveMode: args.p_live_mode, cents: args.p_monto, currency: args.p_moneda, collector: args.p_cuenta });
     }
     ids.add(paymentId);
@@ -231,14 +283,17 @@ export async function inspectDemoPayment(id: unknown) {
   if (discrepancy || matches.length !== rows.data.length) throw new Error('PAYMENT_DISCREPANCY');
   const approved = matches.filter(p => p.estado_proveedor === 'approved');
   const selected = approved[0] ?? matches[0];
+  if (order.estado === 'reservado' && matches.length === 1 && approved.length === 1) {
+    await tryWebConfirmation(candidate, reference, token, 'consulta', result);
+  }
   const latest = await ownOrder(order.id);
   return { ...empty, orderState: latest.order.estado, status: selected?.estado_proveedor ?? 'not_found', paymentId: selected?.id_pago_proveedor ?? '', multiple: approved.length > 1, recorded: ids.size };
 }
 
 // Solo invocado por el route handler tras verificar la firma. No requiere
 // cookies ni sesión de cliente: se correlaciona con una referencia local.
-// No crea preferencias, no confirma ventas y solo conserva el ID de comprador autorizado.
-export async function observeDemoWebhook(id: string): Promise<'registrado' | 'revision' | 'ignorado'> {
+// No crea preferencias. Solo confirma con opt-in y ventana SQL activa.
+export async function observeDemoWebhook(id: string): Promise<'registrado' | 'revision' | 'ignorado' | 'confirmado_prueba' | 'ya_confirmado'> {
   config();
   const paymentId = providerId(id);
   const { token, seller, buyer } = await testSeller();
@@ -258,5 +313,7 @@ export async function observeDemoWebhook(id: string): Promise<'registrado' | 're
   if (saved.estado_aplicacion !== 'sin_aplicar' && saved.estado_aplicacion !== 'aplicado_prueba') throw new Error('DB_ERROR');
   if (saved.resultado === 'antiguo' || saved.resultado === 'conflicto') return 'revision';
   if (!['nuevo', 'actualizado', 'duplicado'].includes(String(saved.resultado))) throw new Error('DB_ERROR');
-  return observationMatches(saved, args, seller, buyer, attempt.monto_esperado_centavos) ? 'registrado' : 'revision';
+  if (!observationMatches(saved, args, seller, buyer, attempt.monto_esperado_centavos)) return 'revision';
+  const confirmed = await tryWebConfirmation(webCandidate(saved, args), reference, token, 'webhook');
+  return confirmed ?? 'registrado';
 }

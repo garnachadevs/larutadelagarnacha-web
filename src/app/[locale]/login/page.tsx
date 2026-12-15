@@ -7,6 +7,7 @@ import PasswordInput from '@/components/auth/PasswordInput';
 import logo from '../../../../public/brand/lrg_2.png';
 import { ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { login } from '@/app/actions/auth';
+import { isLocalAuthTest } from '@/lib/auth-captcha';
 import { createClient } from '@/utils/supabase/server';
 
 interface Props {
@@ -51,7 +52,13 @@ export default async function LoginPage({ params, searchParams }: Props) {
               </div>
             )}
             {error && <div role="alert" className="mb-5 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">{error === 'captcha' ? (t('errors.captcha')) : (t('errors.login'))}</div>}
-            <AuthForm action={login} className="space-y-5" buttonClass={buttonClass} submitContent={t('signIn')}>
+            <AuthForm
+              action={login}
+              requiresCaptcha={!isLocalAuthTest()}
+              className="space-y-5"
+              buttonClass={buttonClass}
+              submitContent={t('signIn')}
+            >
               <input type="hidden" name="locale" value={locale} />
               <div>
                 <label htmlFor="email" className={labelClass}>{t('email')}</label>

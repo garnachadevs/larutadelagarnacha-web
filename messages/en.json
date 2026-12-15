@@ -450,7 +450,9 @@
     "nameLabel": "Name",
     "savingAvatar": "Saving avatar…",
     "defaultName": "Garnachero",
-    "profileLoadError": "Your profile could not be loaded. Please try again later."
+    "profileLoadError": "Your profile could not be loaded. Please try again later.",
+    "myTickets": "My tickets",
+    "accessControl": "Access control"
   },
   "ContentSection": {
     "title": "Latest videos from La Ruta",
@@ -735,7 +737,8 @@
     "page": "Page {page}",
     "previous": "Previous",
     "next": "Next",
-    "confirmedTestNotice": "Test confirmation recorded. This does not authorize a shipment, a real purchase or a valid ticket."
+    "confirmedTestNotice": "Test confirmation recorded. This does not authorize a shipment, a real purchase or a valid ticket.",
+    "viewTickets": "View my tickets"
   },
   "CatalogLabels": {
     "colors": {
@@ -802,5 +805,71 @@
     "pickupNotice": "All merchandise in this order will be handed over during the selected session, with no shipping charge.",
     "pickupUnavailable": "The selected session no longer allows merchandise collection. Refresh checkout and choose another session or home delivery.",
     "pickupCartHint": "If your tour session allows merchandise collection, you can choose that option at checkout."
+  },
+  "Tickets": {
+    "title": "My tickets",
+    "subtitle": "Your individual tour tickets",
+    "test": "Local test tickets. Not valid for real tours.",
+    "back": "Back to tickets",
+    "orders": "My orders",
+    "view": "View tickets",
+    "empty": "You do not have tickets available.",
+    "error": "Tickets could not be loaded. Please try again.",
+    "active": "Active ticket",
+    "used": "Already used",
+    "cancelled": "Cancelled ticket",
+    "unavailable": "QR unavailable",
+    "ticketNumber": "Ticket {number} of {total}",
+    "ticketLabel": "Ticket {number}",
+    "person": "Access for one person",
+    "private": "Keep your QR code private.",
+    "reference": "Order {id}",
+    "localTime": "{time} · Mexico City"
+  },
+  "AccessControl": {
+    "staff": "Staff access",
+    "title": "Access control",
+    "subtitle": "Your assigned sessions",
+    "test": "Local test environment. No real admissions.",
+    "error": "Sessions could not be loaded.",
+    "empty": "No authorized sessions",
+    "account": "My account",
+    "refresh": "Refresh attendance",
+    "ends": "Ends: {date} · Mexico City",
+    "attendance": "Attendance recorded",
+    "progress": "Attendance",
+    "open": "Access open",
+    "closed": "Access closed",
+    "Scanner": {
+      "title": "QR scanner",
+      "stopCamera": "Stop camera",
+      "startCamera": "Activate camera",
+      "selectImage": "Select QR image",
+      "verifying": "Verifying ticket…",
+      "results": {
+        "acceso_autorizado": "Access granted",
+        "ya_utilizado": "This ticket has already been used",
+        "codigo_invalido": "Ticket not valid for this session",
+        "fuera_de_horario": "Outside admission hours",
+        "sin_autorizacion": "You are not authorized",
+        "origen_no_permitido": "Connection origin not allowed.",
+        "acceso_suspendido": "Access suspended",
+        "error_validacion": "Unable to verify the ticket. Please try again.",
+        "error_camara": "Camera unavailable. Check permissions and secure connection.",
+        "sin_qr": "No readable QR code was found.",
+        "formato_invalido": "Invalid QR code"
+      },
+      "sound": "Sound",
+      "soundOn": "On",
+      "soundOff": "Off",
+      "soundUnavailable": "Sound unavailable. You can continue using the visual alerts.",
+      "scanNext": "Scan next ticket",
+      "verifyOutcome": "Check the ticket status before allowing entry."
+    },
+    "selectedSession": "Session selected for admission control",
+    "chooseSession": "Choose the session you will manage before scanning tickets.",
+    "selectSession": "Select this session",
+    "changeSession": "Change session",
+    "invalidSession": "Session unavailable or not authorized. Choose one of your sessions."
   }
 }

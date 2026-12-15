@@ -33,6 +33,8 @@ const reference = `lrg-pay-${attemptId}`;
 const webhookUrl = 'https://test-tunnel.trycloudflare.com/api/webhooks/mercadopago';
 let order, delivery, lines, preference, attempt, payments, observed, failPost, sellerTags, env;
 let calls = 0, posts = 0, wrongNotificationUrl = false, applicationState = 'sin_aplicar';
+const savedId = '00000000-0000-4000-8000-000000000004';
+let gate, gateCalls, confirmationCalls, confirmationOutcome, searchOverride, confirmError;
 function reset(quant, tours, cost, total) {
   lines = [];
   if (quant) lines.push({ id: 'prod', nombre_es: 'Prueba', cantidad: quant, precio_unitario_centavos: 42000, talla: 'M' });
@@ -42,6 +44,7 @@ function reset(quant, tours, cost, total) {
   preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
   env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88', MERCADOPAGO_WEBHOOK_URL: webhookUrl };
   calls = 0; posts = 0; wrongNotificationUrl = false; applicationState = 'sin_aplicar';
+  gate = null; gateCalls = 0; confirmationCalls = 0; confirmationOutcome = null; searchOverride = null; confirmError = false;
 }
 const db = {
   auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
@@ -64,7 +67,24 @@ const admin = {
       async limit(n) { assert.equal(table, 'pagos'); return { data: [...observed.values()].filter(p => !exclude || !['rejected','cancelled'].includes(p.estado_proveedor)).slice(0,n), error: null }; },
     }; return builder;
   },
-  async rpc(name, a) {
+  rpc(name, a) {
+    if (name === 'ventana_confirmacion_automatica_prueba') {
+      return { abortSignal: async signal => { assert.ok(signal instanceof AbortSignal); gateCalls++; return { data: gate, error: null }; } };
+    }
+    if (name === 'confirmar_venta_automatica_prueba') {
+      return { abortSignal: async signal => {
+        assert.ok(signal instanceof AbortSignal); confirmationCalls++;
+        assert.equal(a.p_pago_id, savedId); assert.equal(a.p_version, observed.get('123').fecha_actualizacion_proveedor);
+        if (confirmError) return { data: null, error: { message: 'simulated' } };
+        if (confirmationOutcome) return { data: confirmationOutcome, error: null };
+        const result = order.estado === 'confirmado_prueba' ? 'ya_confirmado' : 'confirmado_prueba';
+        order.estado = 'confirmado_prueba'; applicationState = 'aplicado_prueba';
+        return { data: result, error: null };
+      } };
+    }
+    return admin.recordRpc(name, a);
+  },
+  async recordRpc(name, a) {
     if (name === 'iniciar_intento_pago') {
       assert.equal(a.p_usuario_id, owner); assert.equal(a.p_pedido_id, id); assert.equal(a.p_cuenta, '99');
       if (attempt) return { data: { ...attempt, crear: false }, error: null };
@@ -82,7 +102,7 @@ const admin = {
       const prev = observed.get(a.p_id_pago);
       if (!prev || Date.parse(a.p_actualizado) >= Date.parse(prev.updated)) observed.set(a.p_id_pago, { id_pago_proveedor: a.p_id_pago, estado_proveedor: a.p_estado, monto_observado_centavos: a.p_monto, moneda_observada: a.p_moneda, id_cuenta_observada: a.p_cuenta, live_mode_proveedor: a.p_live_mode, updated: a.p_actualizado, fecha_actualizacion_proveedor: a.p_actualizado });
       const row = observed.get(a.p_id_pago);
-      return { data: { estado_aplicacion: applicationState, evidencia: a.p_comprador_observado === '88' && a.p_cuenta === '99' && a.p_moneda === 'MXN' && a.p_monto === attempt.monto_esperado_centavos && typeof a.p_live_mode === 'boolean' && a.p_estado === 'approved' && a.p_detalle === 'accredited' ? 'registrada' : 'revision', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
+      return { data: { id: savedId, estado_aplicacion: applicationState, evidencia: a.p_comprador_observado === '88' && a.p_cuenta === '99' && a.p_moneda === 'MXN' && a.p_monto === attempt.monto_esperado_centavos && typeof a.p_live_mode === 'boolean' && a.p_estado === 'approved' && a.p_detalle === 'accredited' ? 'registrada' : 'revision', resultado: !prev ? 'nuevo' : Date.parse(a.p_actualizado) < Date.parse(prev.updated) ? 'antiguo' : Date.parse(a.p_actualizado) === Date.parse(prev.updated) ? 'duplicado' : 'actualizado', importe_coincide: row.monto_observado_centavos === attempt.monto_esperado_centavos, moneda_coincide: row.moneda_observada === 'MXN', cuenta_coincide: row.id_cuenta_observada === '99' }, error: null };
     }
     throw new Error(`Unexpected RPC ${name}`);
   },
@@ -101,7 +121,7 @@ const fakeFetch = async (raw, options) => {
   } else if (url.pathname === '/checkout/preferences/99-test-id') result = preference;
   else if (url.pathname === '/v1/payments/search') {
     assert.equal(url.searchParams.get('external_reference'), reference);
-    result = { results: payments, paging: { total: payments.length } };
+    result = searchOverride ?? { results: payments, paging: { total: payments.length } };
   } else if (/^\/v1\/payments\/\d+$/.test(url.pathname)) result = payments.find(p => String(p.id) === url.pathname.split('/').at(-1));
   else throw new Error('Unexpected mock URL');
   return { ok: true, json: async () => result };
@@ -261,3 +281,47 @@ await assert.rejects(mp.inspectDemoPayment(id),/PAYMENT_DISCREPANCY/);
 assert.equal(observed.get('123').estado_proveedor,'refunded'); assert.equal(order.estado,'confirmado_prueba');
 applicationState='desconocido'; assert.equal((await post()).status,503);
 console.log('OK: 7 escenarios de compatibilidad con ventas de prueba aplicadas (consulta, webhook, nueva preferencia, reembolso y estado desconocido).');
+
+
+// Confirmacion opt-in web: simula RPC, no inventario real ni red.
+async function setupWeb() {
+  reset(1,0,18000,60000); await mp.createDemoPreference(id);
+  env.MERCADOPAGO_WEBHOOK_SECRET=secret;
+  env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST='true';
+  gate={desde:new Date(Date.now()-60000).toISOString(),hasta:new Date(Date.now()+600000).toISOString()};
+  payments=[payment(60000)];
+}
+await setupWeb(); delete env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST;
+assert.equal(await mp.observeDemoWebhook('123'),'registrado'); assert.equal(gateCalls,0); assert.equal(confirmationCalls,0);
+await setupWeb(); gate=null;
+assert.equal(await mp.observeDemoWebhook('123'),'registrado'); assert.equal(gateCalls,1); assert.equal(confirmationCalls,0);
+await setupWeb(); assert.equal((await post(new Headers())).status,401); assert.equal(confirmationCalls,0); assert.equal(observed.size,0);
+await setupWeb(); assert.equal(await mp.observeDemoWebhook('123'),'confirmado_prueba'); assert.equal(confirmationCalls,1);
+assert.equal(await mp.observeDemoWebhook('123'),'ya_confirmado'); assert.equal(confirmationCalls,2); assert.equal(observed.size,1);
+await setupWeb(); assert.equal((await mp.inspectDemoPayment(id)).orderState,'confirmado_prueba'); assert.equal(confirmationCalls,1);
+await setupWeb(); delete env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST;
+assert.equal((await mp.inspectDemoPayment(id)).orderState,'reservado'); assert.equal(gateCalls,0);
+await setupWeb(); payments=[payment(60000,{status:'pending',status_detail:'pending_contingency'})];
+assert.equal(await mp.observeDemoWebhook('123'),'registrado'); assert.equal(confirmationCalls,0);
+await setupWeb(); payments=[payment(60000,{payer:{id:'77'}})];
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,0);
+await setupWeb(); payments.push(payment(60000,{id:124,status:'pending'}));
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,0);
+await setupWeb(); payments.push(payment(60000,{id:124}));
+assert.equal((await mp.inspectDemoPayment(id)).multiple,true); assert.equal(confirmationCalls,0);
+await setupWeb(); searchOverride={paging:{total:0},results:[]};
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,0);
+await setupWeb(); searchOverride={paging:{total:2},results:payments};
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,0);
+await setupWeb(); searchOverride={paging:{total:1},results:[payment(60000,{date_last_updated:'2026-12-11T04:01:00Z'})]};
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,0);
+await setupWeb(); confirmationOutcome='revision_no_autorizado';
+assert.equal(await mp.observeDemoWebhook('123'),'revision'); assert.equal(confirmationCalls,1); assert.equal(order.estado,'reservado');
+await setupWeb(); confirmError=true;
+assert.equal((await post()).status,200); assert.equal(observed.size,1); assert.equal(confirmationCalls,1); assert.equal(order.estado,'reservado');
+await setupWeb(); env.NODE_ENV='production';
+await assert.rejects(mp.observeDemoWebhook('123'),/DISABLED/); assert.equal(confirmationCalls,0);
+await setupWeb(); assert.equal((await post()).status,200); assert.equal(logs.at(-1),'confirmado_prueba'); assert.equal(confirmationCalls,1);
+await setupWeb(); gate=null;
+assert.equal((await mp.inspectDemoPayment(id)).orderState,'reservado'); assert.equal(gateCalls,1); assert.equal(confirmationCalls,0);
+console.log('OK: 18/18 escenarios adicionales de confirmacion web de prueba.');

@@ -17,8 +17,52 @@ if (!supabaseUrl) {
 const supabaseHostname = new URL(supabaseUrl).hostname;
 
 /** @type {import('next').NextConfig} */
+const mobileTestOrigin = process.env.LRG_MOBILE_TEST_ORIGIN;
+
+const mobileTestEnabled =
+  process.env.NODE_ENV === 'development' &&
+  process.env.LRG_LOCAL_AUTH_TEST === 'true' &&
+  (
+    supabaseUrl === 'http://127.0.0.1:54321' ||
+    supabaseUrl === 'http://127.0.0.1:54321/'
+  );
+
+let mobileTestHostname;
+
+if (mobileTestEnabled && mobileTestOrigin) {
+  const origin = new URL(mobileTestOrigin);
+
+  if (
+    origin.protocol !== 'https:' ||
+    !origin.hostname.endsWith('.ts.net') ||
+    origin.username ||
+    origin.password ||
+    origin.port ||
+    origin.pathname !== '/' ||
+    origin.search ||
+    origin.hash
+  ) {
+    throw new Error('Origen movil de prueba no autorizado');
+  }
+
+  mobileTestHostname = origin.hostname;
+}
+
+/** Configuracion de Next.js */
 const nextConfig = {
   poweredByHeader: false,
+
+  ...(mobileTestHostname
+    ? {
+        allowedDevOrigins: [mobileTestHostname],
+
+        experimental: {
+          serverActions: {
+            allowedOrigins: [mobileTestHostname],
+          },
+        },
+      }
+    : {}),
 
   turbopack: {
     root: fileURLToPath(new URL('.', import.meta.url)),
