@@ -27,7 +27,7 @@ export default async function proxy(request: NextRequest) {
     : 'es';
 
   const isPrivateRoute =
-    /^\/(es|en)\/(mi-cuenta|mis-pedidos|mis-boletos|control-acceso)(\/|$)/.test(pathname);
+    /^\/(es|en)\/(mi-cuenta|mis-pedidos|mis-boletos|control-acceso|admin)(\/|$)/.test(pathname);
 
   const isAuthRoute =
     /^\/(es|en)\/(login|registro|recuperar-contrasena|restablecer-contrasena)(\/|$)/.test(pathname);

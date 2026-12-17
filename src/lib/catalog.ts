@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createCatalogClient } from '@/utils/supabase/catalog-client';
+import { localProductImageSrc, usesLocalProductImages } from '@/lib/product-image-url';
 import type { CatalogProduct, ProductVariant } from '@/types/catalog.types';
 
 interface CatalogRow {
@@ -90,7 +91,10 @@ function mapProduct(
 
   const images = [...row.imagenes_producto]
     .sort((a, b) => a.orden - b.orden || a.ruta.localeCompare(b.ruta))
-    .map((image) => supabase.storage.from('productos').getPublicUrl(image.ruta).data.publicUrl);
+    .map((image) => usesLocalProductImages()
+      ? localProductImageSrc(row.id, image.ruta)
+      : supabase.storage.from('productos').getPublicUrl(image.ruta).data.publicUrl)
+    .filter((image): image is string => image !== null);
 
   const price = variants.length > 0
     ? Math.min(...variants.map((variant) => variant.priceCents)) / 100

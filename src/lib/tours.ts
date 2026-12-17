@@ -11,7 +11,7 @@ interface TourRow {
 interface SessionRow {
   id: string; tour_id: string; fecha_inicio: string; fecha_fin: string;
   ventas_desde: string; ventas_hasta: string; precio_centavos: number;
-  disponibles: number; entrega_merch_habilitada: boolean;
+  disponibles: number; entrega_merch_habilitada: boolean; ventas_suspendidas: boolean;
 }
 
 const ORDER = ['centro-historico', 'tepito', 'coyoacan', 'merced-jamaica', 'narvarte', 'ultimate-taco'];
@@ -19,6 +19,7 @@ const orderOf = (slug: string) => { const i = ORDER.indexOf(slug); return i < 0 
 
 function sessionStatus(row: SessionRow, now: number): TourSessionStatus {
   if (Date.parse(row.ventas_hasta) <= now) return 'closed';
+  if (row.ventas_suspendidas !== false) return 'suspended';
   if (Date.parse(row.ventas_desde) > now) return 'not-open';
   return row.disponibles > 0 ? 'available' : 'sold-out';
 }
@@ -28,7 +29,7 @@ export async function getTours(locale: string): Promise<CatalogTour[]> {
   const now = Date.now();
   const [toursResult, sessionsResult] = await Promise.all([
     supabase.from('tours').select('id,slug,nombre_es,nombre_en,descripcion_es,descripcion_en,zona,imagen_url').eq('estado','publicado').order('slug'),
-    supabase.from('sesiones_tour').select('id,tour_id,fecha_inicio,fecha_fin,ventas_desde,ventas_hasta,precio_centavos,disponibles,entrega_merch_habilitada').eq('estado','programada').gt('fecha_inicio',new Date(now).toISOString()).order('fecha_inicio').order('id'),
+    supabase.from('sesiones_tour').select('id,tour_id,fecha_inicio,fecha_fin,ventas_desde,ventas_hasta,precio_centavos,disponibles,entrega_merch_habilitada,ventas_suspendidas').eq('estado','programada').gt('fecha_inicio',new Date(now).toISOString()).order('fecha_inicio').order('id'),
   ]);
   if (toursResult.error || sessionsResult.error) {
     console.error('[Tours] Error de catalogo', { tours: toursResult.error?.code, sessions: sessionsResult.error?.code });

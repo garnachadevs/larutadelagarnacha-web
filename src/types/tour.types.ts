@@ -1,4 +1,4 @@
-export type TourSessionStatus = 'available' | 'sold-out' | 'not-open' | 'closed';
+export type TourSessionStatus = 'available' | 'sold-out' | 'not-open' | 'closed' | 'suspended';
 
 export interface CatalogTourSession {
   id: string;

@@ -20,6 +20,7 @@ export default function TourDatesDialog({ tour, locale, onClose }: { tour: Catal
     'sold-out': t('soldOut'),
     'not-open': t('notOpen'),
     closed: t('closed'),
+    suspended: t('suspended'),
   };
   return (
     <dialog ref={dialogRef} onCancel={onClose} onClose={onClose} aria-labelledby="tour-dates-title"

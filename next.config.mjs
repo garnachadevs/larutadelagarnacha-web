@@ -52,13 +52,14 @@ if (mobileTestEnabled && mobileTestOrigin) {
 const nextConfig = {
   poweredByHeader: false,
 
-  ...(mobileTestHostname
+  // El limite extra de multipart solo existe en desarrollo local.
+  ...(mobileTestEnabled
     ? {
-        allowedDevOrigins: [mobileTestHostname],
-
+        ...(mobileTestHostname ? { allowedDevOrigins: [mobileTestHostname] } : {}),
         experimental: {
           serverActions: {
-            allowedOrigins: [mobileTestHostname],
+            bodySizeLimit: '6mb',
+            ...(mobileTestHostname ? { allowedOrigins: [mobileTestHostname] } : {}),
           },
         },
       }

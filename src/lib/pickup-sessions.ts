@@ -8,6 +8,7 @@ export async function getPickupSessionIds(): Promise<string[]> {
     const now = Date.now();
     const { data, error } = await db.from('sesiones_tour').select('id')
       .eq('entrega_merch_habilitada', true).eq('estado', 'programada')
+      .eq('ventas_suspendidas', false)
       .gt('fecha_inicio', new Date(now).toISOString())
       .lte('ventas_desde', new Date(now).toISOString())
       .gte('ventas_hasta', new Date(now + 600000).toISOString())
