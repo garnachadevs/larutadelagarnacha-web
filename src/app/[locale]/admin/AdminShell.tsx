@@ -11,12 +11,13 @@ import {
   Truck,
   Ticket,
   ArrowLeft,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
   locale: string;
-  active?: 'overview' | 'tours' | 'collaborators' | 'products' | 'orders' | 'payments' | 'shipping' | 'attendance';
+  active?: 'overview' | 'tours' | 'collaborators' | 'products' | 'orders' | 'payments' | 'shipping' | 'attendance' | 'security';
 }
 
 export default async function AdminShell({
@@ -148,6 +149,18 @@ export default async function AdminShell({
             >
               <Ticket className="h-5 w-5" />
               {t('attendances')}
+            </Link>
+            <Link
+              href={`/${locale}/admin/seguridad`}
+              aria-current={active === 'security' ? 'page' : undefined}
+              className={`mt-1 flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold ${
+                active === 'security'
+                  ? 'bg-orange-600 text-white'
+                  : 'text-zinc-300 hover:bg-zinc-800'
+              }`}
+            >
+              <ShieldCheck className="h-5 w-5" />
+              {t('security')}
             </Link>
           </nav>
 
