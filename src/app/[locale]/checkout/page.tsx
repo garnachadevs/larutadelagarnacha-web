@@ -1,3 +1,4 @@
+import { isLocalTestEnvironment } from '@/lib/local-test-environment.mjs';
 import { getCheckoutState } from '@/lib/orders';
 import { getShippingRule } from '@/lib/shipping-config';
 import { getPickupSessionIds } from '@/lib/pickup-sessions';
@@ -28,7 +29,7 @@ export default async function CheckoutPage({
       order={state.order}
       loadError={state.loadError}
       serverNow={state.serverNow}
-      enabled={process.env.NODE_ENV === 'development'}
+      enabled={isLocalTestEnvironment(process.env)}
     />
   );
 }

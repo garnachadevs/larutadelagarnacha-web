@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Ticket } from 'lucide-react';
+import { isLocalTestPayments } from '@/lib/local-test-environment.mjs';
 import { isLocalAuthTest } from '@/lib/auth-captcha';
 import { getTranslations } from 'next-intl/server';
 import { formatTourDate } from '@/lib/tour-display';
@@ -15,7 +16,7 @@ export default async function OrderHistoryList({ history, locale, compact = fals
   const shipping = await getTranslations({ locale, namespace: 'Shipping' });
   const labels = await getTranslations({ locale, namespace: 'CatalogLabels' });
   const payment = await getTranslations({ locale, namespace: 'Payment' });
-  const testPayments = process.env.NODE_ENV === 'development' && process.env.MERCADOPAGO_TEST_MODE === 'true';
+  const testPayments = isLocalTestPayments(process.env);
   const money = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code' });
   if (history.loadError) return <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-800">{t('loadError')}</p>;
   if (!history.orders.length) return <p className="rounded-2xl bg-neutral-50 p-5 text-sm text-neutral-600">{t('empty')}</p>;

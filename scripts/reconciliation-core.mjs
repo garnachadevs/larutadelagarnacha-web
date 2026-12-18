@@ -1,3 +1,4 @@
+import { isLocalTestPayments } from '../src/lib/local-test-environment.mjs';
 import { providerId as pid, verifyTestSeller, observationArgs, observationMatches } from '../src/lib/payment-evidence.mjs';
 // Conciliacion de desarrollo: GET al proveedor y registro de observaciones.
 // Solo confirma mediante callback explicito para un pedido autorizado de prueba.
@@ -12,7 +13,7 @@ export function readConfig(env) {
   const seller = env.MERCADOPAGO_TEST_SELLER_ID?.trim();
   const buyer = env.MERCADOPAGO_TEST_BUYER_ID?.trim();
   const token = env.MERCADOPAGO_ACCESS_TOKEN?.trim();
-  if (env.NODE_ENV === 'production' || env.MERCADOPAGO_TEST_MODE !== 'true' || !seller || !buyer || !ID.test(seller) || !ID.test(buyer) || seller === buyer || !token) fail('TEST_CONFIG');
+  if (!isLocalTestPayments(env) || !seller || !buyer || !ID.test(seller) || !ID.test(buyer) || seller === buyer || !token) fail('TEST_CONFIG');
   return { seller, buyer, token };
 }
 export function safeError(e) {

@@ -1,3 +1,4 @@
+import { isLocalTestPayments } from '@/lib/local-test-environment.mjs';
 import { verifyWebhookSignature } from '@/lib/mercadopago-webhook-signature';
 import { observeDemoWebhook } from '@/lib/mercadopago-demo';
 
@@ -10,7 +11,7 @@ function reply(status: number) {
 
 export async function POST(request: Request) {
   const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim();
-  if (process.env.NODE_ENV !== 'development' || process.env.MERCADOPAGO_TEST_MODE !== 'true' || !secret) return reply(503);
+  if (!isLocalTestPayments(process.env) || !secret) return reply(503);
   const id = verifyWebhookSignature(new URL(request.url), request.headers, secret);
   if (!id) return reply(401);
   // El cuerpo no se usa como evidencia: solo el ID firmado de la URL.

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import ts from 'typescript';
 import * as sharedEvidence from '../src/lib/payment-evidence.mjs';
+import * as localEnvironment from '../src/lib/local-test-environment.mjs';
 
 function load(relative, bindings = {}) {
   const source = readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
@@ -42,7 +43,7 @@ function reset(quant, tours, cost, total) {
   order = { id, estado: 'reservado', moneda: 'MXN', subtotal_centavos: quant*42000+tours*155000, fecha_expiracion: new Date(Date.now()+600000).toISOString() };
   delivery = { subtotal_pedido_centavos: order.subtotal_centavos, costo_envio_centavos: cost, total_centavos: total };
   preference = null; attempt = null; payments = []; observed = new Map(); failPost = false; sellerTags = ['test_user'];
-  env = { NODE_ENV: 'development', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88', MERCADOPAGO_WEBHOOK_URL: webhookUrl };
+  env = { NODE_ENV: 'development', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321', MERCADOPAGO_TEST_MODE: 'true', MERCADOPAGO_ACCESS_TOKEN: 'mock-only', MERCADOPAGO_TEST_SELLER_ID: '99', MERCADOPAGO_TEST_BUYER_ID: '88', MERCADOPAGO_WEBHOOK_URL: webhookUrl };
   calls = 0; posts = 0; wrongNotificationUrl = false; applicationState = 'sin_aplicar';
   gate = null; gateCalls = 0; confirmationCalls = 0; confirmationOutcome = null; searchOverride = null; confirmError = false;
 }
@@ -130,6 +131,7 @@ const mp = load('src/lib/mercadopago-demo.ts', {
   require: name => {
     if (name === 'server-only') return {};
     if (name === './payment-evidence.mjs') return sharedEvidence;
+    if (name === './local-test-environment.mjs') return localEnvironment;
     if (name === '@/utils/supabase/server') return { createClient: async () => db };
     if (name === '@/utils/supabase/commerce-client') return { createCommerceClient: () => admin };
     throw new Error(`Unexpected import: ${name}`);
@@ -224,11 +226,50 @@ for (const [url, headers, key] of [
 console.log('OK: 11 webhook signature checks (seconds, milliseconds and rejected tampering).');
 const logs = [];
 const route = load('src/app/api/webhooks/mercadopago/route.ts', {
-  require: name => name === '@/lib/mercadopago-webhook-signature' ? sig : name === '@/lib/mercadopago-demo' ? mp : (()=>{throw new Error(name)})(),
+  require: name => name === '@/lib/local-test-environment.mjs' ? localEnvironment : name === '@/lib/mercadopago-webhook-signature' ? sig : name === '@/lib/mercadopago-demo' ? mp : (()=>{throw new Error(name)})(),
   process: { get env() { return env; } }, URL, Response,
   console: { info: (...a)=>logs.push(a.at(-1)), warn: (...a)=>logs.push(a.at(-1)) },
 });
 const post = (headers = signed(), url = path) => route.POST(new Request(url, { method: 'POST', headers, body: '{"data":{"id":"999"}}' }));
+for (const target of [undefined, 'https://example.invalid', 'http://127.0.0.1:54321/extra', 'http://localhost:54321']) {
+  reset(1,0,18000,60000);
+  env.NEXT_PUBLIC_SUPABASE_URL = target;
+  env.MERCADOPAGO_WEBHOOK_SECRET = secret;
+  await assert.rejects(mp.createDemoPreference(id), /DISABLED/);
+  await assert.rejects(mp.inspectDemoPayment(id), /DISABLED/);
+  await assert.rejects(mp.observeDemoWebhook('123'), /DISABLED/);
+  assert.equal((await post()).status, 503);
+  assert.equal(calls, 0); assert.equal(posts, 0); assert.equal(attempt, null);
+}
+console.log('OK: 16 entrypoint checks reject non-local targets before provider calls.');
+
+// Server actions must reject remote/disabled environments before reading authentication.
+let forbiddenClientCalls = 0;
+const forbiddenClient = () => { forbiddenClientCalls++; throw new Error('Unexpected Supabase call'); };
+const orderActions = load('src/app/actions/orders.ts', {
+  require: name => {
+    if (name === '@/lib/local-test-environment.mjs') return localEnvironment;
+    if (name === '@/utils/supabase/server') return { createClient: forbiddenClient };
+    if (name === '@/utils/supabase/commerce-client') return { createCommerceClient: forbiddenClient };
+    throw new Error(name);
+  },
+  process: { get env() { return env; } },
+});
+for (const overrides of [
+  { NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid' },
+  { NEXT_PUBLIC_SUPABASE_URL: undefined },
+  { NODE_ENV: 'production' },
+  { NODE_ENV: undefined },
+]) {
+  reset(1,0,18000,60000);
+  Object.assign(env, overrides);
+  const reserved = await orderActions.reserveOrder(id, [], {});
+  const cancelled = await orderActions.cancelOrder(id);
+  assert.equal(reserved.ok, false); assert.equal(reserved.code, 'DISABLED');
+  assert.equal(cancelled.ok, false); assert.equal(cancelled.code, 'DISABLED');
+}
+assert.equal(forbiddenClientCalls, 0);
+console.log('OK: 8 reserve/cancel checks reject unsafe environments before Supabase access.');
 reset(1,0,18000,60000); await mp.createDemoPreference(id);
 env.MERCADOPAGO_WEBHOOK_SECRET=secret;
 payments=[payment(60000,{live_mode:true})];

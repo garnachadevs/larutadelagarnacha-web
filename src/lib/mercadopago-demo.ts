@@ -1,4 +1,5 @@
 import 'server-only';
+import { isLocalTestPayments } from './local-test-environment.mjs';
 import { providerId, amount, timestamp, verifyTestSeller, observationArgs, observationMatches } from './payment-evidence.mjs';
 import { createClient } from '@/utils/supabase/server';
 import { createCommerceClient } from '@/utils/supabase/commerce-client';
@@ -14,7 +15,7 @@ function config() {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
   const seller = process.env.MERCADOPAGO_TEST_SELLER_ID?.trim();
   const buyer = process.env.MERCADOPAGO_TEST_BUYER_ID?.trim();
-  if (process.env.NODE_ENV !== 'development' || process.env.MERCADOPAGO_TEST_MODE !== 'true') throw new Error('DISABLED');
+  if (!isLocalTestPayments(process.env)) throw new Error('DISABLED');
   if (!token || !seller || !buyer || !/^\d{1,30}$/.test(seller) || !/^\d{1,30}$/.test(buyer) || seller === buyer) throw new Error('MP_CONFIG');
   return { token, seller, buyer };
 }
@@ -182,7 +183,7 @@ function webCandidate(saved: Json, args: ReturnType<typeof observationArgs>): We
 }
 async function tryWebConfirmation(candidate: WebCandidate | null, reference: string, token: string,
   origin: 'consulta' | 'webhook', snapshot?: Json): Promise<'confirmado_prueba' | 'ya_confirmado' | 'revision' | null> {
-  if (!candidate || process.env.NODE_ENV !== 'development' || process.env.MERCADOPAGO_TEST_MODE !== 'true' ||
+  if (!candidate || !isLocalTestPayments(process.env) ||
       process.env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST !== 'true') return null;
   // Presupuesto adicional compartido para no alargar innecesariamente el webhook.
   // Una cancelacion HTTP no garantiza que PostgreSQL no haya hecho COMMIT.

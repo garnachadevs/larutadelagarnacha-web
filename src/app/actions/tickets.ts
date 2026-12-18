@@ -1,6 +1,8 @@
 
 'use server';
 
+import { isLocalTestEnvironment } from '@/lib/local-test-environment.mjs';
+
 import { randomUUID } from 'node:crypto';
 
 interface DemoTicket {
@@ -28,7 +30,7 @@ export async function createTicket(
 ): Promise<TicketResult> {
 
   // Bloquear la generación simulada en producción.
-  if (process.env.NODE_ENV !== 'development') {
+  if (!isLocalTestEnvironment(process.env)) {
     return {
       success: false,
       message: 'El simulador no está disponible en producción.',

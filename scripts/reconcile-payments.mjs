@@ -8,7 +8,7 @@ const scoped = mode === '--confirm-test';
 const automatic = ['--auto-confirm-test','--watch-confirm-test'].includes(mode);
 const watch = ['--watch','--watch-confirm-test'].includes(mode);
 if (scoped ? process.argv.length !== 4 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(order ?? '') : process.argv.length !== 3 || !['--once','--watch','--auto-confirm-test','--watch-confirm-test'].includes(mode)) {
-  console.error('Uso: node --env-file=.env.local scripts/reconcile-payments.mjs --once | --watch | --confirm-test PEDIDO_UUID | --auto-confirm-test | --watch-confirm-test');
+  console.error('Uso: NODE_ENV=development node --env-file=.env.local scripts/reconcile-payments.mjs --once | --watch | --confirm-test PEDIDO_UUID | --auto-confirm-test | --watch-confirm-test');
   process.exit(1);
 }
 let stop = false;

@@ -1,5 +1,7 @@
 'use server';
 
+import { isLocalTestEnvironment } from '@/lib/local-test-environment.mjs';
+
 import { createClient } from '@/utils/supabase/server';
 import { createCommerceClient } from '@/utils/supabase/commerce-client';
 import type { DeliveryInput } from '@/types/shipping.types';
@@ -54,7 +56,7 @@ function validDelivery(value: unknown, items: OrderItemInput[]): value is Delive
 
 export async function reserveOrder(key: unknown, items: unknown, delivery: unknown): Promise<OrderActionResult> {
   // Desarrollo únicamente: no abrir reservas comerciales antes de integrar pagos.
-  if (process.env.NODE_ENV !== 'development') return { ok: false, code: 'DISABLED' };
+  if (!isLocalTestEnvironment(process.env)) return { ok: false, code: 'DISABLED' };
   if (typeof key !== 'string' || !UUID.test(key) || !validItems(items)) {
     return { ok: false, code: 'CARRITO_INVALIDO' };
   }
@@ -87,7 +89,7 @@ export async function reserveOrder(key: unknown, items: unknown, delivery: unkno
 }
 
 export async function cancelOrder(id: unknown): Promise<OrderActionResult> {
-  if (process.env.NODE_ENV !== 'development') return { ok: false, code: 'DISABLED' };
+  if (!isLocalTestEnvironment(process.env)) return { ok: false, code: 'DISABLED' };
   if (typeof id !== 'string' || !UUID.test(id)) return { ok: false, code: 'CARRITO_INVALIDO' };
   try {
     const session = await createClient();

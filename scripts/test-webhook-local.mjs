@@ -1,9 +1,10 @@
 // Prueba local: vuelve a consultar un pago EXISTENTE; no crea ni aplica pagos.
+import { isLocalTestPayments } from '../src/lib/local-test-environment.mjs';
 import { createHmac, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 const id = process.argv[2];
 const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim();
-if (process.env.MERCADOPAGO_TEST_MODE !== 'true' || !secret || !id || !/^\d{1,30}$/.test(id)) throw new Error('Se requiere modo prueba, secreto de webhook e ID de pago existente.');
+if (!isLocalTestPayments(process.env) || !secret || !id || !/^\d{1,30}$/.test(id)) throw new Error('Se requiere modo prueba, secreto de webhook e ID de pago existente.');
 const url = `http://127.0.0.1:8787/api/webhooks/mercadopago?data.id=${id}&type=payment`;
 const ts = String(Math.floor(Date.now()/1000));
 const requestId = randomUUID();
