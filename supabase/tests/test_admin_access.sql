@@ -1,39 +1,41 @@
+\set ON_ERROR_STOP on
+\if :{?qa_admin_id}
+\else
+  \echo ERROR: Ejecutar mediante scripts/qa-admin-mfa-recovery.mjs --regression
+  \quit 1
+\endif
 
 BEGIN;
 
 SET LOCAL statement_timeout = '30s';
 SET LOCAL lock_timeout = '5s';
 
-DO $test$
-BEGIN
-
-    IF (
-        SELECT count(*) FROM public.perfiles
-    ) <> 2 OR EXISTS (
-        SELECT 1 FROM public.administradores_panel
-    ) THEN
-        RAISE EXCEPTION 'FALLO: Estado inicial inesperado';
-    END IF;
-
-    RAISE NOTICE 'OK: Estado inicial preparado';
-
-END;
-$test$;
-
-
-SELECT id AS admin_id
-FROM public.perfiles
-ORDER BY id
-LIMIT 1
+SELECT md5(jsonb_build_array(
+    (SELECT jsonb_agg(to_jsonb(a) ORDER BY a.usuario_id) FROM public.administradores_panel a),
+    (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.perfiles p),
+    (SELECT count(*) FROM public.pedidos),
+    (SELECT count(*) FROM public.boletos_tour_prueba)
+)::text) AS qa_access_digest
 \gset
 
-SELECT id AS cliente_id
-FROM public.perfiles
-ORDER BY id
-OFFSET 1
-LIMIT 1
+-- Identidad temporal creada por el runner; nunca seleccionar el administrador real.
+SELECT u.id AS admin_id, s.id AS qa_admin_session
+FROM auth.users u
+JOIN public.administradores_panel a ON a.usuario_id=u.id AND a.activo
+JOIN auth.sessions s ON s.user_id=u.id AND s.aal='aal2'
+JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=u.id
+JOIN public.administradores_factores_mfa m ON m.factor_id=f.id AND m.usuario_id=u.id
+WHERE u.id=:'qa_admin_id'::uuid
+  AND u.email LIKE 'mfa-recovery-qa-%@example.com'
+  AND f.factor_type='totp' AND f.status='verified' AND m.fecha_revocacion IS NULL
+  AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+ORDER BY s.updated_at DESC NULLS LAST,s.id LIMIT 1
 \gset
 
+SELECT p.id AS cliente_id FROM public.perfiles p
+WHERE NOT EXISTS (SELECT 1 FROM public.administradores_panel a WHERE a.usuario_id=p.id)
+ORDER BY p.id LIMIT 1
+\gset
 
 -- PRUEBA 1: USUARIO ANONIMO
 
@@ -79,18 +81,6 @@ END;
 $test$;
 
 RESET ROLE;
-
-
--- PREPARAR ADMINISTRADOR TEMPORAL
-
-INSERT INTO public.administradores_panel (
-    usuario_id,
-    activo
-)
-VALUES (
-    :'admin_id'::uuid,
-    true
-);
 
 
 -- PRUEBA 3: CLIENTE NORMAL
@@ -159,7 +149,7 @@ SELECT
         'request.jwt.claims',
         json_build_object(
             'sub', :'admin_id',
-            'role', 'authenticated'
+            'role', 'authenticated', 'aal', 'aal2', 'session_id', :'qa_admin_session'
         )::text,
         true
     ) AS jwt_config
@@ -251,27 +241,16 @@ ROLLBACK;
 
 
 -- PRUEBA 7: INTEGRIDAD FINAL
-
-DO $test$
-BEGIN
-
-    IF EXISTS (
-        SELECT 1 FROM public.administradores_panel
-    ) OR (
-        SELECT count(*) FROM public.perfiles
-    ) <> 2 OR (
-        SELECT count(*) FROM public.pedidos
-    ) <> 3 OR (
-        SELECT count(*) FROM public.boletos_tour_prueba
-    ) <> 3 THEN
-
-        RAISE EXCEPTION 'FALLO: Integridad final';
-
-    END IF;
-
-    RAISE NOTICE 'OK: Sin administradores permanentes';
-    RAISE NOTICE 'OK: Datos originales conservados';
-    RAISE NOTICE 'OK: TODAS LAS PRUEBAS ADMINISTRATIVAS SUPERADAS';
-
-END;
-$test$;
+SELECT md5(jsonb_build_array(
+    (SELECT jsonb_agg(to_jsonb(a) ORDER BY a.usuario_id) FROM public.administradores_panel a),
+    (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM public.perfiles p),
+    (SELECT count(*) FROM public.pedidos),
+    (SELECT count(*) FROM public.boletos_tour_prueba)
+)::text)=:'qa_access_digest' AS qa_access_unchanged
+\gset
+\if :qa_access_unchanged
+\echo OK: Datos originales conservados
+\else
+DO $test$ BEGIN RAISE EXCEPTION 'FALLO: Integridad final'; END; $test$;
+\endif
+\echo OK: TODAS LAS PRUEBAS ADMINISTRATIVAS SUPERADAS

@@ -1,4 +1,9 @@
 \set ON_ERROR_STOP on
+\if :{?qa_admin_id}
+\else
+  \echo ERROR: Ejecutar mediante scripts/qa-admin-mfa-recovery.mjs --regression
+  \quit 1
+\endif
 BEGIN ISOLATION LEVEL READ COMMITTED;
 SET LOCAL statement_timeout='30s';
 DO $$
@@ -12,21 +17,50 @@ BEGIN
  RAISE NOTICE 'OK: Permisos restringidos';
 END;
 $$;
-SELECT u.id AS admin_id FROM auth.users u JOIN public.administradores_panel a ON a.usuario_id=u.id
-WHERE u.email='garnachadevs1@gmail.com' AND a.activo
+-- Identidad temporal creada por el runner; nunca seleccionar el administrador real.
+SELECT u.id AS admin_id, s.id AS qa_admin_session
+FROM auth.users u
+JOIN public.administradores_panel a ON a.usuario_id=u.id AND a.activo
+JOIN auth.sessions s ON s.user_id=u.id AND s.aal='aal2'
+JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=u.id
+JOIN public.administradores_factores_mfa m ON m.factor_id=f.id AND m.usuario_id=u.id
+WHERE u.id=:'qa_admin_id'::uuid
+  AND u.email LIKE 'mfa-recovery-qa-%@example.com'
+  AND f.factor_type='totp' AND f.status='verified' AND m.fecha_revocacion IS NULL
+  AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+ORDER BY s.updated_at DESC NULLS LAST,s.id LIMIT 1
 \gset
-SELECT p.id AS pedido_id FROM public.pedidos p JOIN public.pedido_entregas e ON e.pedido_id=p.id
-WHERE p.estado='confirmado_prueba' AND e.metodo='domicilio'
-AND NOT EXISTS (SELECT 1 FROM public.seguimiento_envios_admin s WHERE s.pedido_id=p.id)
-ORDER BY p.id LIMIT 1
+-- Fixture de envio nuevo. No se toca el seguimiento ya entregado.
+SELECT gen_random_uuid() AS pedido_id, gen_random_uuid() AS producto_id,
+       gen_random_uuid() AS variante_id
 \gset
+INSERT INTO public.productos(id,slug,nombre_es,categoria,estado)
+VALUES (:'producto_id','qa-envio-'||:'producto_id','Producto QA envio','merch','publicado');
+INSERT INTO public.variantes_producto(id,producto_id,sku,talla,color,precio_centavos,activo)
+VALUES (:'variante_id',:'producto_id','QA-ENV-'||:'variante_id','M','Negro',35000,true);
+-- Confirmacion sintetica solo para comprobar el estado de envio; no hay cobro
+-- ni actualizacion de reservas. Todo se revierte en la misma transaccion.
+INSERT INTO public.pedidos(id,usuario_id,clave_idempotencia,solicitud,estado,
+  subtotal_centavos,fecha_expiracion,fecha_cierre)
+VALUES (:'pedido_id',:'admin_id',gen_random_uuid(),
+  jsonb_build_array(jsonb_build_object('tipo','producto','id',:'variante_id','cantidad',1)),
+  'confirmado_prueba',35000,clock_timestamp()+interval '10 minutes',clock_timestamp());
+INSERT INTO public.pedido_items(pedido_id,tipo,variante_id,cantidad,precio_unitario_centavos,
+  nombre_es,sku,talla,color)
+VALUES (:'pedido_id','producto',:'variante_id',1,35000,'Producto QA envio',
+  'QA-ENV-'||:'variante_id','M','Negro');
+INSERT INTO public.pedido_entregas(pedido_id,metodo,direccion,
+  subtotal_mercancia_centavos,subtotal_pedido_centavos,tarifa_aplicada_centavos,
+  umbral_aplicado_centavos,envio_gratis_habilitado,costo_envio_centavos)
+VALUES (:'pedido_id','domicilio','{"pais":"MX","calle":"QA ficticia"}'::jsonb,
+  35000,35000,18000,100000,true,18000);
 SELECT set_config('lrg.shipping_test_id',:'pedido_id',true) AS ignored
 \gset
 SELECT md5(jsonb_build_array((SELECT to_jsonb(p) FROM public.pedidos p WHERE p.id=:'pedido_id'::uuid),
  (SELECT to_jsonb(e) FROM public.pedido_entregas e WHERE e.pedido_id=:'pedido_id'::uuid))::text) AS before_digest
 \gset
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims',json_build_object('sub',:'admin_id','role','authenticated')::text,true) AS ignored
+SELECT set_config('request.jwt.claims',json_build_object('sub',:'admin_id','role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text,true) AS ignored
 \gset
 SELECT set_config('request.jwt.claim.sub',:'admin_id',true) AS ignored
 \gset

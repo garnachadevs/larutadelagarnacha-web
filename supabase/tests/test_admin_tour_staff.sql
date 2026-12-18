@@ -1,4 +1,9 @@
 \set ON_ERROR_STOP on
+\if :{?qa_admin_id}
+\else
+  \echo ERROR: Ejecutar mediante scripts/qa-admin-mfa-recovery.mjs --regression
+  \quit 1
+\endif
 
 BEGIN ISOLATION LEVEL READ COMMITTED;
 SET LOCAL statement_timeout = '40s';
@@ -18,10 +23,18 @@ SELECT md5(jsonb_build_array(
 )::text) AS huella_original
 \gset
 
-SELECT u.id AS admin_id
+-- Identidad temporal creada por el runner; nunca seleccionar el administrador real.
+SELECT u.id AS admin_id, s.id AS qa_admin_session
 FROM auth.users u
-JOIN public.administradores_panel a ON a.usuario_id = u.id
-WHERE u.email = 'admin-qa@example.com' AND a.activo
+JOIN public.administradores_panel a ON a.usuario_id=u.id AND a.activo
+JOIN auth.sessions s ON s.user_id=u.id AND s.aal='aal2'
+JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=u.id
+JOIN public.administradores_factores_mfa m ON m.factor_id=f.id AND m.usuario_id=u.id
+WHERE u.id=:'qa_admin_id'::uuid
+  AND u.email LIKE 'mfa-recovery-qa-%@example.com'
+  AND f.factor_type='totp' AND f.status='verified' AND m.fecha_revocacion IS NULL
+  AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+ORDER BY s.updated_at DESC NULLS LAST,s.id LIMIT 1
 \gset
 
 -- Cliente de prueba, con correo confirmado, aun no registrado como personal.
@@ -217,7 +230,7 @@ RESET ROLE;
 -- Crear un tour de prueba y tres sesiones; dos publicadas y un borrador.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :'admin_id', true) AS sub,
-       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated')::text, true) AS claims
+       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text, true) AS claims
 \gset
 SELECT public.crear_tour_admin(
     'qa-personal-' || gen_random_uuid()::text,
@@ -326,7 +339,7 @@ END;
 $test$;
 
 SELECT set_config('request.jwt.claim.sub', :'admin_id', true) AS sub,
-       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated')::text, true) AS claims
+       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text, true) AS claims
 \gset
 DO $test$
 DECLARE
@@ -373,7 +386,7 @@ END;
 $test$;
 
 SELECT set_config('request.jwt.claim.sub', :'admin_id', true) AS sub,
-       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated')::text, true) AS claims
+       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text, true) AS claims
 \gset
 DO $test$
 DECLARE v_id uuid := current_setting('lrg.qa_staff_cliente')::uuid;
@@ -400,7 +413,7 @@ END;
 $test$;
 
 SELECT set_config('request.jwt.claim.sub', :'admin_id', true) AS sub,
-       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated')::text, true) AS claims
+       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text, true) AS claims
 \gset
 DO $test$
 DECLARE v_id uuid := current_setting('lrg.qa_staff_cliente')::uuid;
@@ -437,7 +450,7 @@ END;
 $test$;
 
 SELECT set_config('request.jwt.claim.sub', :'admin_id', true) AS sub,
-       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated')::text, true) AS claims
+       set_config('request.jwt.claims', json_build_object('sub', :'admin_id', 'role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text, true) AS claims
 \gset
 DO $test$
 DECLARE v_id uuid := current_setting('lrg.qa_staff_cliente')::uuid;

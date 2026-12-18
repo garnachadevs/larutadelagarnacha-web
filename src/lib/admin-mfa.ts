@@ -1,10 +1,10 @@
 import 'server-only';
-import { requireAdminPanel } from '@/lib/admin-auth';
+import { requireAdminIdentity } from '@/lib/admin-auth';
 
-// Enrollment is a temporary local bootstrap. Existing admin authorization
-// remains mandatory; AAL enforcement will be introduced after enrollment.
+// Membership is required for the challenge screen; approved MFA is
+// required for every administrative operation.
 export async function readAdminMfa(locale: string) {
-  const { supabase, user } = await requireAdminPanel(locale);
+  const { supabase, user } = await requireAdminIdentity(locale);
   const claims = await supabase.auth.getClaims();
   const jwt = claims.data?.claims;
   if (claims.error || !jwt || jwt.sub !== user.id) return null;
@@ -22,5 +22,8 @@ export async function readAdminMfa(locale: string) {
   const totp = all.filter(factor => factor.factor_type === 'totp');
   const verified = totp.filter(factor => factor.status === 'verified');
   const pending = totp.filter(factor => factor.status === 'unverified');
-  return { supabase, aal, verified, pending, hasOtherFactor: all.length !== totp.length };
+  const approval = await supabase.rpc('es_administrador_panel_mfa');
+  if (approval.error) return null;
+  const approvedSession = aal === 'aal2' && approval.data === true;
+  return { supabase, aal, verified, pending, approvedSession, hasOtherFactor: all.length !== totp.length };
 }

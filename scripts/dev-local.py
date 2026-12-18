@@ -21,8 +21,11 @@ def fail(message):
     raise SystemExit(f"ERROR: {message}")
 
 
-if len(sys.argv) != 2 or sys.argv[1] not in ("check", "dev"):
-    fail("Usar: python3 scripts/dev-local.py check|dev")
+if len(sys.argv) != 2 or sys.argv[1] not in ("check", "dev", "build"):
+    fail("Usar: python3 scripts/dev-local.py check|dev|build")
+
+
+BUILD = sys.argv[1] == "build"
 
 
 if not (ROOT / "package.json").is_file():
@@ -95,9 +98,9 @@ env = os.environ.copy()
 
 env.update({
 
-    "NODE_ENV": "development",
+    "NODE_ENV": "production" if BUILD else "development",
 
-    "LRG_LOCAL_AUTH_TEST": "true",
+    "LRG_LOCAL_AUTH_TEST": "false" if BUILD else "true",
 
     "NEXT_PUBLIC_SUPABASE_URL": url,
 
@@ -139,7 +142,7 @@ print("Supabase:", url)
 print("Clave publica: LOCAL")
 print("Clave privada: LOCAL")
 print("Mercado Pago: DESACTIVADO")
-print("Autenticacion local de prueba: HABILITADA")
+print("Autenticacion local de prueba:", "DESACTIVADA" if BUILD else "HABILITADA")
 print("Confirmacion automatica web: DESACTIVADA")
 print("Webhooks externos: DESACTIVADOS")
 print("Telemetria Next.js: DESACTIVADA")
@@ -161,6 +164,8 @@ const expected = Object.fromEntries(
     .filter(k =>
       k.includes('SUPABASE') ||
       k.startsWith('MERCADOPAGO_') ||
+      k === 'NODE_ENV' ||
+      k === 'LRG_LOCAL_AUTH_TEST' ||
       k === 'NEXT_PUBLIC_YOUTUBE_API_KEY' ||
       k === 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'
     )
@@ -169,7 +174,7 @@ const expected = Object.fromEntries(
 
 require('@next/env').loadEnvConfig(
   process.cwd(),
-  true
+  process.env.NODE_ENV === 'development'
 );
 
 for (const [key, value] of Object.entries(expected)) {
@@ -185,6 +190,7 @@ assert.equal(
 );
 
 assert.equal(process.env.MERCADOPAGO_TEST_MODE, 'false');
+assert.equal(process.env.LRG_LOCAL_AUTH_TEST, process.env.NODE_ENV === 'development' ? 'true' : 'false');
 
 assert.equal(
   process.env.MERCADOPAGO_AUTO_CONFIRM_WEB_TEST,
@@ -277,6 +283,11 @@ if verification.returncode != 0:
 if sys.argv[1] == "check":
     print("OK: Entorno local preparado")
     raise SystemExit(0)
+
+
+if BUILD:
+    print("=== COMPILANDO NEXT.JS CON SUPABASE LOCAL ===", flush=True)
+    os.execvpe("npm", ["npm", "run", "build"], env)
 
 
 print("=== INICIANDO NEXT.JS LOCAL ===", flush=True)

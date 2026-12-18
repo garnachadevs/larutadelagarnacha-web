@@ -1,3 +1,9 @@
+\set ON_ERROR_STOP on
+\if :{?qa_admin_id}
+\else
+  \echo ERROR: Ejecutar mediante scripts/qa-admin-mfa-recovery.mjs --regression
+  \quit 1
+\endif
 BEGIN READ ONLY;
 SET LOCAL statement_timeout='15s';
 DO $$
@@ -6,7 +12,18 @@ BEGIN
  IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('service_role',f,'EXECUTE')
  OR NOT has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Permisos incorrectos'; END IF;
 END $$;
-SELECT usuario_id AS admin FROM public.administradores_panel WHERE activo LIMIT 1
+-- Identidad temporal creada por el runner; nunca seleccionar el administrador real.
+SELECT u.id AS admin, s.id AS qa_admin_session
+FROM auth.users u
+JOIN public.administradores_panel a ON a.usuario_id=u.id AND a.activo
+JOIN auth.sessions s ON s.user_id=u.id AND s.aal='aal2'
+JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=u.id
+JOIN public.administradores_factores_mfa m ON m.factor_id=f.id AND m.usuario_id=u.id
+WHERE u.id=:'qa_admin_id'::uuid
+  AND u.email LIKE 'mfa-recovery-qa-%@example.com'
+  AND f.factor_type='totp' AND f.status='verified' AND m.fecha_revocacion IS NULL
+  AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+ORDER BY s.updated_at DESC NULLS LAST,s.id LIMIT 1
 \gset
 SELECT id AS cliente FROM auth.users u WHERE NOT EXISTS(SELECT FROM public.administradores_panel a WHERE a.usuario_id=u.id AND a.activo) LIMIT 1
 \gset
@@ -26,7 +43,7 @@ BEGIN
   RAISE EXCEPTION 'Acceso indebido';
  EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'OK: cuenta sin permisos bloqueada'; END;
 END $$;
-SELECT set_config('request.jwt.claim.sub',:'admin',true) AS sub,set_config('request.jwt.claims',json_build_object('sub',:'admin','role','authenticated')::text,true) AS claims
+SELECT set_config('request.jwt.claim.sub',:'admin',true) AS sub,set_config('request.jwt.claims',json_build_object('sub',:'admin','role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text,true) AS claims
 \gset
 DO $$
 DECLARE s uuid:=current_setting('qa.sesion')::uuid; n int:=current_setting('qa.usados')::int; r jsonb; a jsonb;

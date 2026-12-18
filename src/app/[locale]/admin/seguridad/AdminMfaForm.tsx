@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
@@ -11,14 +10,14 @@ type ErrorCode = 'unavailable' | 'invalid' | 'existing' | 'verificationFailed';
 type Props = {
   locale: string;
   aal: 'aal1' | 'aal2';
+  approvedSession: boolean;
   verified: string[];
   pending: string[];
   hasOtherFactor: boolean;
 };
 
-export default function AdminMfaForm({ locale, aal, verified, pending, hasOtherFactor }: Props) {
+export default function AdminMfaForm({ locale, aal, approvedSession, verified, pending, hasOtherFactor }: Props) {
   const t = useTranslations('AdminMfa');
-  const router = useRouter();
   const [enrollment, setEnrollment] = useState<{ id: string; uri: string } | null>(null);
   const [selected, setSelected] = useState(verified[0] ?? pending[0] ?? '');
   const [code, setCode] = useState('');
@@ -28,7 +27,7 @@ export default function AdminMfaForm({ locale, aal, verified, pending, hasOtherF
 
   const ids = verified.length ? verified : enrollment ? [enrollment.id] : pending;
   const factorId = enrollment?.id ?? selected;
-  const active = aal === 'aal2' && verified.length > 0;
+  const active = aal === 'aal2' && verified.length > 0 && approvedSession;
   const blocked = busy || refreshing;
 
   async function start() {
@@ -52,7 +51,7 @@ export default function AdminMfaForm({ locale, aal, verified, pending, hasOtherF
       if (!result.ok) { setError(result.error); return; }
       setEnrollment(null);
       setRefreshing(true);
-      router.refresh();
+      window.location.replace('/' + locale + '/admin/seguridad');
     } catch { setError('unavailable'); setCode(''); }
     finally { setBusy(false); }
   }
@@ -76,8 +75,9 @@ export default function AdminMfaForm({ locale, aal, verified, pending, hasOtherF
       <h2 className="text-xl font-bold text-zinc-900">{t('authenticator')}</h2>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-zinc-100 px-3 py-1 font-semibold text-zinc-800">{verified.length ? t('registered') : t('notRegistered')}</span>
-        <span className={active ? 'rounded-full bg-green-50 px-3 py-1 font-semibold text-green-900' : 'rounded-full bg-zinc-100 px-3 py-1 font-semibold text-zinc-800'}>{active ? t('verifiedSession') : t('passwordSession')}</span>
+        <span className={active ? 'rounded-full bg-green-50 px-3 py-1 font-semibold text-green-900' : 'rounded-full bg-zinc-100 px-3 py-1 font-semibold text-zinc-800'}>{active ? t('verifiedSession') : aal === 'aal2' ? t('unapprovedSession') : t('passwordSession')}</span>
       </div>
+      {aal === 'aal2' && !active && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{t('approvalRequired')}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{t(error)}</p>}
       {refreshing ? (
         <div role="status" className="space-y-3 text-sm text-zinc-700">

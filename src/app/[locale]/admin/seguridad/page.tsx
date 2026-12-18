@@ -23,8 +23,8 @@ export default async function AdminSecurityPage({ params }: { params: Promise<{ 
         {!state ? (
           <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-900">{t('unavailable')}</p>
         ) : (
-          <AdminMfaForm key={state.aal + ':' + state.verified.map(f => f.id).join(',') + ':' + state.pending.map(f => f.id).join(',')}
-            locale={locale} aal={state.aal} hasOtherFactor={state.hasOtherFactor}
+          <AdminMfaForm key={state.aal + ':' + state.approvedSession + ':' + state.verified.map(f => f.id).join(',') + ':' + state.pending.map(f => f.id).join(',')}
+            locale={locale} aal={state.aal} approvedSession={state.approvedSession} hasOtherFactor={state.hasOtherFactor}
             verified={state.verified.map(f => f.id)} pending={state.pending.map(f => f.id)} />
         )}
       </div>

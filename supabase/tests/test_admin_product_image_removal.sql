@@ -1,5 +1,11 @@
 \set ON_ERROR_STOP on
--- Ejecutar solo mediante lrg_test_retiro_imagenes_productos.mjs. El runner
+-- Runner versionado: scripts/qa-admin-mfa-recovery.mjs --storage-regression.
+\if :{?qa_admin_id}
+\else
+  \echo ERROR: Falta identidad temporal MFA
+  \quit 1
+\endif
+-- Ejecutar solo mediante qa-storage-removal.mjs. El runner
 -- mantiene esta transaccion abierta mientras elimina un archivo real de QA.
 \if :{?qa_producto}
 \else
@@ -31,9 +37,18 @@ SELECT md5(jsonb_build_array(
 )::text) AS huella_original
 \gset
 
-SELECT u.id AS admin_id FROM auth.users u
-JOIN public.administradores_panel a ON a.usuario_id=u.id
-WHERE u.email='admin-qa@example.com' AND a.activo
+-- Identidad temporal creada por el runner MFA; nunca la cuenta principal.
+SELECT u.id AS admin_id, s.id AS qa_admin_session
+FROM auth.users u
+JOIN public.administradores_panel a ON a.usuario_id=u.id AND a.activo
+JOIN auth.sessions s ON s.user_id=u.id AND s.aal='aal2'
+JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=u.id
+JOIN public.administradores_factores_mfa m ON m.factor_id=f.id AND m.usuario_id=u.id
+WHERE u.id=:'qa_admin_id'::uuid
+  AND u.email LIKE 'mfa-recovery-qa-%@example.com'
+  AND f.factor_type='totp' AND f.status='verified' AND m.fecha_revocacion IS NULL
+  AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+ORDER BY s.updated_at DESC NULLS LAST,s.id LIMIT 1
 \gset
 SELECT p.id AS cliente_id FROM public.perfiles p
 WHERE NOT EXISTS(SELECT 1 FROM public.administradores_panel a WHERE a.usuario_id=p.id AND a.activo)
@@ -119,7 +134,7 @@ END;
 $test$;
 
 SELECT set_config('request.jwt.claim.sub',:'admin_id',true) AS sub,
-       set_config('request.jwt.claims',json_build_object('sub',:'admin_id','role','authenticated')::text,true) AS claims
+       set_config('request.jwt.claims',json_build_object('sub',:'admin_id','role','authenticated','aal','aal2','session_id',:'qa_admin_session')::text,true) AS claims
 \gset
 DO $test$
 DECLARE p uuid:=current_setting('lrg.qa_baja_producto')::uuid;

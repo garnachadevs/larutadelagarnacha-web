@@ -20,7 +20,9 @@ const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
 const c = { enroll: 0, verify: 0, discard: 0 };
 let authorized = true, aal = 'aal1', claimSub = id, factors = [], failList = false, invalidCode = false;
+let approved = false, policyError = false;
 const mock = {
+  rpc: async () => ({ data: approved, error: policyError ? {} : null }),
   auth: {
     getClaims: async () => ({ data: { claims: { sub: claimSub, aal } }, error: null }),
     mfa: {
@@ -39,7 +41,7 @@ const mock = {
 };
 const reader = load('src/lib/admin-mfa.ts', { require(name) {
   if (name === 'server-only') return {};
-  if (name === '@/lib/admin-auth') return { requireAdminPanel: async () => {
+  if (name === '@/lib/admin-auth') return { requireAdminIdentity: async () => {
     if (!authorized) throw new Error('NOT_AUTHORIZED');
     return { supabase: mock, user: { id } };
   } };
@@ -91,4 +93,49 @@ aal = 'aal1'; factors = [make('verified', other, 'phone')];
 check(await enroll(), 'existing'); n++;
 check(await discard(), 'invalid'); n++;
 assert.deepEqual(c, { enroll: 1, verify: 3, discard: 1 });
+aal = 'aal2'; factors = [make('verified')];
+assert.equal((await reader.readAdminMfa('es')).approvedSession, false); n++;
+approved = true;
+assert.equal((await reader.readAdminMfa('es')).approvedSession, true); n++;
+aal = 'aal1';
+assert.equal((await reader.readAdminMfa('es')).approvedSession, false); n++;
+policyError = true; assert.equal(await reader.readAdminMfa('es'), null); n++;
+policyError = false;
+let local = true, signedIn = true, member = true, allowed = false, rpcError = false;
+const calls = [];
+const client = {
+  auth: { getUser: async () => ({ data: { user: signedIn ? { id } : null }, error: null }) },
+  rpc: async name => {
+    calls.push(name);
+    if (name === 'es_administrador_panel_identidad') return { data: member, error: null };
+    assert.equal(name, 'es_administrador_panel_mfa');
+    return { data: allowed, error: rpcError ? {} : null };
+  },
+};
+const guard = load('src/lib/admin-auth.ts', { require(name) {
+  if (name === 'server-only') return {};
+  if (name === 'next/navigation') return {
+    notFound: () => { throw new Error('NOT_FOUND'); },
+    redirect: path => { throw new Error('REDIRECT ' + path); },
+  };
+  if (name === '@/utils/supabase/server') return { createClient: async () => client };
+  if (name === '@/lib/auth-captcha') return { isLocalAuthTest: () => local };
+  throw new Error(name);
+} });
+local = false; await assert.rejects(guard.requireAdminPanel('es'), /NOT_FOUND/); n++;
+assert.equal(calls.length, 0);
+local = true; signedIn = false;
+await assert.rejects(guard.requireAdminPanel('en'), /REDIRECT \/en\/login/); n++;
+signedIn = true; member = false;
+await assert.rejects(guard.requireAdminPanel('es'), /NOT_FOUND/); n++;
+assert.deepEqual(calls, ['es_administrador_panel_identidad']);
+member = true; calls.length = 0;
+assert.equal((await guard.requireAdminIdentity('es')).user.id, id); n++;
+assert.deepEqual(calls, ['es_administrador_panel_identidad']);
+await assert.rejects(guard.requireAdminPanel('es'), /REDIRECT \/es\/admin\/seguridad/); n++;
+await assert.rejects(guard.requireAdminPanel('en'), /REDIRECT \/en\/admin\/seguridad/); n++;
+allowed = true; rpcError = true;
+await assert.rejects(guard.requireAdminPanel('es'), /NOT_FOUND/); n++;
+rpcError = false;
+assert.equal((await guard.requireAdminPanel('es')).user.id, id); n++;
 console.log(`OK: ${n} escenarios aislados de configuracion, verificacion y proteccion MFA.`);

@@ -41,7 +41,7 @@ export async function verifyAdminTotp(locale: string, factorId: unknown, code: u
 export async function discardPendingAdminTotp(locale: string, factorId: unknown): Promise<Failure | { ok: true }> {
   const state = await readAdminMfa(locale);
   if (!state) return fail('unavailable');
-  // No verified-factor removal or recovery bypass in the bootstrap UI.
+  // No verified-factor removal or recovery bypass in the MFA UI.
   if (state.aal !== 'aal1' || state.verified.length || state.hasOtherFactor ||
       typeof factorId !== 'string' || !UUID.test(factorId) ||
       !state.pending.some(factor => factor.id === factorId)) return fail('invalid');
